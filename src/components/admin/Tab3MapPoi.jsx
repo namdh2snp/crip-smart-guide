@@ -175,35 +175,7 @@ export default function Tab3MapPoi() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-0.5">Tên Tiếng Việt (VI):</label>
-                <input
-                  type="text"
-                  value={currentPoi.name?.vi || ''}
-                  onChange={(e) => {
-                    const updated = [...pois];
-                    updated[selectedPoiIndex].name.vi = e.target.value;
-                    setPois(updated);
-                  }}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-0.5">Tên Tiếng Anh (EN):</label>
-                <input
-                  type="text"
-                  value={currentPoi.name?.en || ''}
-                  onChange={(e) => {
-                    const updated = [...pois];
-                    updated[selectedPoiIndex].name.en = e.target.value;
-                    setPois(updated);
-                  }}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
-                />
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-0.5">Danh Mục / Icon:</label>
                 <select
@@ -235,18 +207,56 @@ export default function Tab3MapPoi() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-0.5">Mô tả chi tiết:</label>
-              <textarea
-                value={currentPoi.description?.vi || ''}
-                onChange={(e) => {
-                  const updated = [...pois];
-                  updated[selectedPoiIndex].description.vi = e.target.value;
-                  setPois(updated);
-                }}
-                rows="2"
-                className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { code: 'vi', label: '🇻🇳 Tên (VI)' },
+                { code: 'en', label: '🇬🇧 Name (EN)' },
+                { code: 'zh', label: '🇨🇳 名称 (ZH)' },
+                { code: 'kr', label: '🇰🇷 이름 (KR)' },
+              ].map(({ code, label }) => (
+                <div key={code}>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{label}:</label>
+                  <input
+                    type="text"
+                    value={currentPoi.name?.[code] || ''}
+                    onChange={(e) => {
+                      const updated = [...pois];
+                      updated[selectedPoiIndex] = {
+                        ...updated[selectedPoiIndex],
+                        name: { ...(updated[selectedPoiIndex].name || {}), [code]: e.target.value }
+                      };
+                      setPois(updated);
+                    }}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { code: 'vi', label: '🇻🇳 Mô tả chi tiết (VI)' },
+                { code: 'en', label: '🇬🇧 Description (EN)' },
+                { code: 'zh', label: '🇨🇳 详细说明 (ZH)' },
+                { code: 'kr', label: '🇰🇷 상세 안내 (KR)' },
+              ].map(({ code, label }) => (
+                <div key={code}>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-0.5">{label}:</label>
+                  <textarea
+                    value={currentPoi.description?.[code] || ''}
+                    onChange={(e) => {
+                      const updated = [...pois];
+                      updated[selectedPoiIndex] = {
+                        ...updated[selectedPoiIndex],
+                        description: { ...(updated[selectedPoiIndex].description || {}), [code]: e.target.value }
+                      };
+                      setPois(updated);
+                    }}
+                    rows="2"
+                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         )}

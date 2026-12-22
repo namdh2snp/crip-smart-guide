@@ -26,11 +26,11 @@ export default function WifiBanner() {
         </div>
         <div>
           <span className="text-[11px] font-black uppercase tracking-wider text-teal-100 block">
-            Wi-Fi Nhà Ga Cảng Miễn Phí
+            {t('wifiTitle', currentLang)}
           </span>
           <p className="text-sm font-black text-white">{wifi.ssid}</p>
           <p className="text-xs text-teal-100">
-            Mật khẩu: <strong className="text-white font-mono">{wifi.password}</strong>
+            {t('wifiPasswordLabel', currentLang)}: <strong className="text-white font-mono">{wifi.password}</strong>
           </p>
         </div>
       </div>
@@ -46,12 +46,12 @@ export default function WifiBanner() {
         {copied ? (
           <>
             <Check className="w-3.5 h-3.5 text-teal-light" />
-            <span>Đã sao chép!</span>
+            <span>{t('wifiCopiedShort', currentLang)}</span>
           </>
         ) : (
           <>
             <Copy className="w-3.5 h-3.5" />
-            <span>Chạm chép Pass</span>
+            <span>{t('wifiCopyBtn', currentLang)}</span>
           </>
         )}
       </button>

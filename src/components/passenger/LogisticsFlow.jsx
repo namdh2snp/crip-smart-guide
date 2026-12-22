@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { pickLocalized, localizeTaxiCompany, localizeTaxiFare } from '../../utils/i18n';
 import { Bus, Car, Clock, ShieldCheck, CheckCircle2, Phone, AlertCircle } from 'lucide-react';
 
 export default function LogisticsFlow() {
@@ -47,22 +48,29 @@ export default function LogisticsFlow() {
         <div className="space-y-4 animate-fadeIn">
           {/* Free Shuttle Card */}
           <div className="bg-teal/10 border border-teal/30 rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-1.5 gap-2">
               <span className="font-extrabold text-navy text-sm flex items-center space-x-1.5">
-                <Bus className="w-4 h-4 text-teal" />
-                <span>{shuttle.title?.[currentLang] || shuttle.title?.en || shuttle.title?.vi}</span>
+                <Bus className="w-4 h-4 text-teal shrink-0" />
+                <span>{pickLocalized(shuttle.title, currentLang)}</span>
               </span>
-              <span className="bg-teal text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
-                MIỄN PHÍ • FREE
+              <span className="bg-teal text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0">
+                {t('freeBadge', currentLang)}
               </span>
             </div>
             <div className="text-xs text-slate-700 space-y-1">
               <p className="flex items-center space-x-1 font-medium">
                 <Clock className="w-3.5 h-3.5 text-teal shrink-0" />
-                <span>Tần suất: <strong>{shuttle.intervalMinutes || 15} phút/chuyến</strong> ({shuttle.operatingHours})</span>
+                <span>
+                  {t('shuttleFrequencyLabel', currentLang)}:{' '}
+                  <strong>
+                    {shuttle.intervalMinutes || 15} {t('shuttleMinsPerTrip', currentLang)}
+                  </strong>{' '}
+                  ({shuttle.operatingHours})
+                </span>
               </p>
               <p className="text-slate-600">
-                <strong>Lộ trình:</strong> {shuttle.route?.[currentLang] || shuttle.route?.en || shuttle.route?.vi}
+                <strong>{t('shuttleRouteLabel', currentLang)}:</strong>{' '}
+                {pickLocalized(shuttle.route, currentLang)}
               </p>
             </div>
           </div>
@@ -71,16 +79,18 @@ export default function LogisticsFlow() {
           <div>
             <h3 className="font-extrabold text-navy text-xs uppercase tracking-wider mb-2 flex items-center space-x-1.5">
               <Car className="w-4 h-4 text-teal" />
-              <span>BẢNG GIÁ TAXI NIÊM YẾT CHÍNH HÃNG</span>
+              <span>{t('taxiTableTitle', currentLang)}</span>
             </h3>
 
             <div className="space-y-3">
               {taxiFares.map((taxi) => {
-                const noteText = taxi.note?.[currentLang] || taxi.note?.en || taxi.note?.vi;
+                const noteText = pickLocalized(taxi.note, currentLang);
                 return (
                   <div key={taxi.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 hover:border-teal/50 transition-all">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-bold text-sm text-navy">{taxi.company}</span>
+                      <span className="font-bold text-sm text-navy">
+                        {localizeTaxiCompany(taxi.company, currentLang)}
+                      </span>
                       <a
                         href={`tel:${taxi.hotline}`}
                         className="bg-navy hover:bg-navy-light text-white text-xs font-bold px-2.5 py-1 rounded-lg flex items-center space-x-1"
@@ -92,18 +102,28 @@ export default function LogisticsFlow() {
 
                     <div className="grid grid-cols-2 gap-2 text-xs mb-2">
                       <div className="bg-white p-2 rounded-xl border border-slate-200">
-                        <span className="text-slate-500 block text-[11px]">Trọn gói đi Nha Trang (~45km)</span>
-                        <span className="font-extrabold text-navy text-sm text-teal-dark">{taxi.fixedNhaTrang}</span>
+                        <span className="text-slate-500 block text-[11px]">
+                          {t('taxiFixedNhaTrang', currentLang)}
+                        </span>
+                        <span className="font-extrabold text-navy text-sm text-teal-dark">
+                          {localizeTaxiFare(taxi.fixedNhaTrang, currentLang)}
+                        </span>
                       </div>
                       <div className="bg-white p-2 rounded-xl border border-slate-200">
-                        <span className="text-slate-500 block text-[11px]">Trọn gói đi TP. Cam Ranh (~20km)</span>
-                        <span className="font-extrabold text-navy text-sm text-teal-dark">{taxi.fixedCamRanhCity}</span>
+                        <span className="text-slate-500 block text-[11px]">
+                          {t('taxiFixedCamRanh', currentLang)}
+                        </span>
+                        <span className="font-extrabold text-navy text-sm text-teal-dark">
+                          {localizeTaxiFare(taxi.fixedCamRanhCity, currentLang)}
+                        </span>
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 italic bg-white/60 p-1.5 rounded-lg border border-slate-100">
-                      ✓ {noteText}
-                    </p>
+                    {noteText && (
+                      <p className="text-[11px] text-slate-500 italic bg-white/60 p-1.5 rounded-lg border border-slate-100">
+                        ✓ {noteText}
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -118,19 +138,21 @@ export default function LogisticsFlow() {
           <div className="bg-navy text-white rounded-2xl p-4">
             <h3 className="font-extrabold text-sm mb-2 text-teal-light flex items-center space-x-2">
               <Bus className="w-5 h-5 text-teal" />
-              <span>{tourBus.title?.[currentLang] || tourBus.title?.en || tourBus.title?.vi}</span>
+              <span>{pickLocalized(tourBus.title, currentLang)}</span>
             </h3>
             <p className="text-xs text-slate-200 leading-relaxed">
-              {tourBus.description?.[currentLang] || tourBus.description?.en || tourBus.description?.vi}
+              {pickLocalized(tourBus.description, currentLang)}
             </p>
           </div>
 
           <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
-            <h4 className="text-xs font-bold text-navy uppercase">LƯU Ý DÀNH CHO KHÁCH ĐOÀN:</h4>
+            <h4 className="text-xs font-bold text-navy uppercase">
+              {t('tourNotesTitle', currentLang)}
+            </h4>
             <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-              <li>Mang theo thẻ bài lên tàu (SeaPass card) và hộ chiếu khi rời tàu.</li>
-              <li>Tập trung tại Bãi đỗ xe số 1 & 2 trước giờ xuất phát 15 phút.</li>
-              <li>Liên hệ trưởng đoàn hoặc đại lý cảng (+84 905 123 456) nếu bị lạc đoàn.</li>
+              <li>{t('tourNote1', currentLang)}</li>
+              <li>{t('tourNote2', currentLang)}</li>
+              <li>{t('tourNote3', currentLang)}</li>
             </ul>
           </div>
         </div>

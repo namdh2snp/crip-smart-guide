@@ -20,18 +20,23 @@ export default function PhraseCards() {
 
   return (
     <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-black uppercase text-navy tracking-wider flex items-center space-x-1.5">
-          <MessageSquareQuote className="w-4 h-4 text-teal" />
+          <MessageSquareQuote className="w-4 h-4 text-teal shrink-0" />
           <span>{t('phrasesTitle', currentLang)}</span>
         </h2>
-        <span className="text-[11px] text-slate-500 font-medium">Bấm loa để phát âm</span>
+        <span className="text-[11px] text-slate-500 font-medium shrink-0">
+          {t('phraseTapSpeakHint', currentLang)}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {phrases.map((card) => {
           const isPlaying = playingId === card.id;
-          const translatedMeaning = card.meaning?.[currentLang] || card.meaning?.en || '';
+          const translatedMeaning =
+            currentLang === 'vi'
+              ? card.meaning?.vi || card.meaning?.en || ''
+              : card.meaning?.[currentLang] || card.meaning?.en || '';
 
           return (
             <div
@@ -50,7 +55,7 @@ export default function PhraseCards() {
                   </p>
                 )}
 
-                {/* Giant Vietnamese Text */}
+                {/* Giant Vietnamese Text (for showing to Vietnamese locals) */}
                 <h3 className="text-base sm:text-lg font-black text-navy tracking-tight leading-snug">
                   {card.vietnamese}
                 </h3>
@@ -74,7 +79,7 @@ export default function PhraseCards() {
                   }`}
                 >
                   <Volume2 className={`w-4 h-4 ${isPlaying ? 'animate-bounce text-white' : 'text-teal'}`} />
-                  <span>{isPlaying ? 'Đang phát...' : t('speakButton', currentLang)}</span>
+                  <span>{isPlaying ? t('speakingStatus', currentLang) : t('speakButton', currentLang)}</span>
                 </button>
               </div>
             </div>

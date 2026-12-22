@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { localizeBerth, pickLocalized } from '../../utils/i18n';
 import { Anchor, Clock, Bell, BellRing, Sun, Cloud, AlertCircle, Compass } from 'lucide-react';
 
 export default function ShipStatusCard({ hideAlert = false }) {
@@ -14,7 +15,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
 
   const ship = config.ship || {};
   const alertMsg = !hideAlert && config.emergencyAlert?.enabled
-    ? (config.emergencyAlert.message[currentLang] || config.emergencyAlert.message['en'] || config.emergencyAlert.message['vi'])
+    ? pickLocalized(config.emergencyAlert.message, currentLang)
     : null;
 
   // Calculate countdown to All Aboard
@@ -56,9 +57,8 @@ export default function ShipStatusCard({ hideAlert = false }) {
     }
   };
 
-  const weatherCond = typeof ship.weather?.condition === 'object'
-    ? (ship.weather.condition[currentLang] || ship.weather.condition['en'] || ship.weather.condition['vi'])
-    : ship.weather?.condition;
+  const weatherCond = pickLocalized(ship.weather?.condition, currentLang);
+  const berthText = localizeBerth(ship.berth, currentLang);
 
   return (
     <div className="space-y-3">
@@ -87,7 +87,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
             </h1>
             <p className="text-xs text-slate-300 font-medium flex items-center space-x-1">
               <Compass className="w-3 h-3 text-teal" />
-              <span>{ship.berth}</span>
+              <span>{berthText}</span>
             </p>
           </div>
 
@@ -128,7 +128,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
           {/* Countdown Clock Digit Boxes */}
           {timeLeft.expired ? (
             <div className="bg-sos/90 text-white text-center py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm animate-bounce">
-              ⚠️ ĐÃ HẾT GIỜ TẬP TRUNG (ALL ABOARD TIME PASSED) - VUI LÒNG GỌI NGAY SOS!
+              {t('allAboardPassed', currentLang)}
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2 text-center">

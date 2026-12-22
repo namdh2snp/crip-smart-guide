@@ -18,9 +18,9 @@ export default function FeedbackForm() {
   const [submitted, setSubmitted] = useState(false);
 
   const criteria = [
-    { key: 'facility', label: 'Cơ sở vật chất nhà ga cảng (Facilities)' },
-    { key: 'service', label: 'Thái độ phục vụ & hướng dẫn (Staff & Guidance)' },
-    { key: 'safety', label: 'An ninh trật tự & xe đưa đón (Transport & Security)' }
+    { key: 'facility', label: t('feedbackFacility', currentLang) },
+    { key: 'service', label: t('feedbackService', currentLang) },
+    { key: 'safety', label: t('feedbackSafety', currentLang) }
   ];
 
   const handleSubmit = async (e) => {
@@ -40,22 +40,22 @@ export default function FeedbackForm() {
 
   return (
     <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-black uppercase text-navy tracking-wider flex items-center space-x-1.5">
-          <Smile className="w-4 h-4 text-teal" />
+          <Smile className="w-4 h-4 text-teal shrink-0" />
           <span>{t('surveyTitle', currentLang)}</span>
         </h2>
-        <span className="text-[10px] text-teal font-bold bg-teal/10 px-2 py-0.5 rounded-full">
-          30 Giây
+        <span className="text-[10px] text-teal font-bold bg-teal/10 px-2 py-0.5 rounded-full shrink-0">
+          {t('feedbackDurationBadge', currentLang)}
         </span>
       </div>
 
       {submitted ? (
         <div className="bg-teal/10 border border-teal/40 rounded-2xl p-5 text-center space-y-2 animate-fadeIn">
           <CheckCircle2 className="w-8 h-8 text-teal mx-auto" />
-          <h3 className="font-black text-sm text-navy">CẢM ƠN QUÝ KHÁCH ĐÃ ĐÓNG GÓP Ý KIẾN!</h3>
+          <h3 className="font-black text-sm text-navy">{t('feedbackThanksTitle', currentLang)}</h3>
           <p className="text-xs text-slate-600">
-            Ý kiến của bạn là động lực để Cảng Quốc tế Cam Ranh nâng cao chất lượng phục vụ ngày một tốt hơn.
+            {t('feedbackThanksDesc', currentLang)}
           </p>
         </div>
       ) : (
@@ -71,7 +71,7 @@ export default function FeedbackForm() {
                     className={`p-1.5 rounded-xl transition-all ${
                       ratings[item.key] === 'happy' ? 'bg-teal text-white shadow-sm scale-110' : 'text-slate-400 hover:text-slate-600'
                     }`}
-                    title="Hài lòng"
+                    title={t('ratingHappy', currentLang)}
                   >
                     <Smile className="w-5 h-5" />
                   </button>
@@ -81,7 +81,7 @@ export default function FeedbackForm() {
                     className={`p-1.5 rounded-xl transition-all ${
                       ratings[item.key] === 'neutral' ? 'bg-amber-500 text-white shadow-sm scale-110' : 'text-slate-400 hover:text-slate-600'
                     }`}
-                    title="Bình thường"
+                    title={t('ratingNeutral', currentLang)}
                   >
                     <Meh className="w-5 h-5" />
                   </button>
@@ -91,7 +91,7 @@ export default function FeedbackForm() {
                     className={`p-1.5 rounded-xl transition-all ${
                       ratings[item.key] === 'unhappy' ? 'bg-sos text-white shadow-sm scale-110' : 'text-slate-400 hover:text-slate-600'
                     }`}
-                    title="Chưa hài lòng"
+                    title={t('ratingUnhappy', currentLang)}
                   >
                     <Frown className="w-5 h-5" />
                   </button>
@@ -104,7 +104,7 @@ export default function FeedbackForm() {
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Góp ý thêm cho Cảng Quốc tế Cam Ranh (nếu có)..."
+              placeholder={t('feedbackCommentPlaceholder', currentLang)}
               rows="2"
               className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal"
             />

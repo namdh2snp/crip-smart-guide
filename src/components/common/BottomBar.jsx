@@ -8,7 +8,7 @@ export default function BottomBar({ onOpenEmergency }) {
   const { t } = useConfig();
 
   return (
-    <aside aria-label="Khẩn cấp và hồi cảng" className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl py-2 px-4">
+    <aside aria-label={t('bottomBarAriaLabel', currentLang)} className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl py-2 px-4">
       <div className="max-w-xl mx-auto flex items-center space-x-3">
         {/* Big "Take me back to Port" Button */}
         <button

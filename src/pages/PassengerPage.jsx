@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/common/Header';
 import BottomBar from '../components/common/BottomBar';
@@ -22,6 +22,13 @@ export default function PassengerPage() {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const { currentLang } = useLanguage();
   const { config, t } = useConfig();
+
+  useEffect(() => {
+    const appTitle = t('appTitle', currentLang);
+    if (appTitle && appTitle !== 'appTitle') {
+      document.title = appTitle;
+    }
+  }, [currentLang, t]);
 
   const alertMsg = config.emergencyAlert?.enabled
     ? (config.emergencyAlert.message?.[currentLang] ||
@@ -74,7 +81,7 @@ export default function PassengerPage() {
         {/* Footer Admin Link */}
         <footer className="text-center pt-4 pb-8 space-y-2">
           <p className="text-[11px] text-slate-400 font-medium">
-            © 2026 Cảng Quốc tế Cam Ranh (Cam Ranh International Port - CRIP).
+            {t('footerCopyright', currentLang)}
           </p>
           <div>
             <Link

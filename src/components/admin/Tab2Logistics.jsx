@@ -37,7 +37,9 @@ export default function Tab2Logistics() {
       fixedCamRanhCity: '250,000 VND / chuyến',
       note: {
         vi: 'Đã bao gồm phí cảng.',
-        en: 'Port fee included.'
+        en: 'Port fee included.',
+        zh: '包含港口通行费。',
+        kr: '항만 통행료 포함.'
       }
     };
     setTaxiFares([...taxiFares, newTaxi]);

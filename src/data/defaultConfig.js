@@ -788,6 +788,270 @@ export const defaultConfig = {
       en: "Safety report sent to Port Operations!",
       zh: "安全报告已发送至港口运营中心！",
       kr: "항만 운영센터에 안전 신고가 접수되었습니다!"
+    },
+    footerCopyright: {
+      vi: "© 2026 Cảng Quốc tế Cam Ranh (CRIP).",
+      en: "© 2026 Cam Ranh International Port (CRIP).",
+      zh: "© 2026 金兰国际港 (CRIP).",
+      kr: "© 2026 깜라인 국제항 (CRIP)."
+    },
+    navAriaLabel: {
+      vi: "Danh mục chức năng hành khách",
+      en: "Passenger features navigation",
+      zh: "旅客功能导航",
+      kr: "승객 기능 메뉴"
+    },
+    bottomBarAriaLabel: {
+      vi: "Khẩn cấp và hồi cảng",
+      en: "Emergency and return to port",
+      zh: "紧急求救与返回码头",
+      kr: "긴급 구조 및 항구 복귀"
+    },
+    allAboardPassed: {
+      vi: "⚠️ ĐÃ HẾT GIỜ TẬP TRUNG (ALL ABOARD) — VUI LÒNG GỌI NGAY SOS!",
+      en: "⚠️ ALL ABOARD TIME HAS PASSED — PLEASE CALL SOS IMMEDIATELY!",
+      zh: "⚠️ 登船截止时间已过 — 请立即拨打 SOS 热线！",
+      kr: "⚠️ 승선 마감 시간이 지났습니다 — 즉시 SOS로 연락하세요!"
+    },
+    wifiTitle: {
+      vi: "Wi-Fi Nhà Ga Cảng Miễn Phí",
+      en: "Free Terminal Wi-Fi",
+      zh: "航站楼免费 Wi-Fi",
+      kr: "터미널 무료 Wi-Fi"
+    },
+    wifiPasswordLabel: {
+      vi: "Mật khẩu",
+      en: "Password",
+      zh: "密码",
+      kr: "비밀번호"
+    },
+    wifiCopyBtn: {
+      vi: "Chạm chép Pass",
+      en: "Copy Password",
+      zh: "复制密码",
+      kr: "비밀번호 복사"
+    },
+    wifiCopiedShort: {
+      vi: "Đã sao chép!",
+      en: "Copied!",
+      zh: "已复制！",
+      kr: "복사 완료!"
+    },
+    freeBadge: {
+      vi: "MIỄN PHÍ",
+      en: "FREE",
+      zh: "免费",
+      kr: "무료"
+    },
+    shuttleFrequencyLabel: {
+      vi: "Tần suất",
+      en: "Frequency",
+      zh: "发车间隔",
+      kr: "운행 간격"
+    },
+    shuttleMinsPerTrip: {
+      vi: "phút/chuyến",
+      en: "mins/trip",
+      zh: "分钟/班",
+      kr: "분 간격"
+    },
+    shuttleRouteLabel: {
+      vi: "Lộ trình",
+      en: "Route",
+      zh: "路线",
+      kr: "노선"
+    },
+    taxiTableTitle: {
+      vi: "BẢNG GIÁ TAXI NIÊM YẾT CHÍNH HÃNG",
+      en: "OFFICIAL LISTED TAXI FARES",
+      zh: "官方公示出租车参考价目表",
+      kr: "공식 지정 택시 요금표"
+    },
+    taxiFixedNhaTrang: {
+      vi: "Trọn gói đi Nha Trang (~45km)",
+      en: "Flat rate to Nha Trang (~45km)",
+      zh: "芽庄市区一口价（约45公里）",
+      kr: "냐짱 시내 정액 요금 (~45km)"
+    },
+    taxiFixedCamRanh: {
+      vi: "Trọn gói đi TP. Cam Ranh (~20km)",
+      en: "Flat rate to Cam Ranh City (~20km)",
+      zh: "金兰市区一口价（约20公里）",
+      kr: "깜라인 시내 정액 요금 (~20km)"
+    },
+    tourNotesTitle: {
+      vi: "LƯU Ý DÀNH CHO KHÁCH ĐOÀN:",
+      en: "IMPORTANT NOTES FOR TOUR PASSENGERS:",
+      zh: "岸上游团队游客注意事项：",
+      kr: "단체 관광 승객 유의사항:"
+    },
+    tourNote1: {
+      vi: "Mang theo thẻ bài lên tàu (SeaPass card) và hộ chiếu khi rời tàu.",
+      en: "Carry your cruise boarding card (SeaPass) and passport when going ashore.",
+      zh: "离船时请随身携带登船房卡（SeaPass）及护照。",
+      kr: "하선 시 크루즈 승선 카드(SeaPass)와 여권을 반드시 지참하세요."
+    },
+    tourNote2: {
+      vi: "Tập trung tại Bãi đỗ xe số 1 & 2 trước giờ xuất phát 15 phút.",
+      en: "Gather at Bus Parking Areas 1 & 2 at least 15 minutes before departure.",
+      zh: "请至少提前15分钟在1号和2号大巴停车场集合。",
+      kr: "출발 15분 전까지 1·2번 버스 주차장에 집결해 주세요."
+    },
+    tourNote3: {
+      vi: "Liên hệ trưởng đoàn hoặc đại lý cảng (+84 905 123 456) nếu bị lạc đoàn.",
+      en: "Contact your tour leader or Port Agent (+84 905 123 456) if separated from the group.",
+      zh: "如与团队走散，请联系领队或港口代理（+84 905 123 456）。",
+      kr: "일행과 떨어진 경우 가이드 또는 항만 대리점(+84 905 123 456)으로 연락하세요."
+    },
+    mapTapHint: {
+      vi: "Chạm điểm để xem chi tiết",
+      en: "Tap a pin for details",
+      zh: "点击图标查看详情",
+      kr: "아이콘을 눌러 상세 확인"
+    },
+    itineraryFreeExplore: {
+      vi: "Tự do khám phá",
+      en: "Self-Guided",
+      zh: "自由探索",
+      kr: "자유 여행"
+    },
+    phraseTapSpeakHint: {
+      vi: "Bấm loa để phát âm",
+      en: "Tap speaker to play",
+      zh: "点击喇叭播放发音",
+      kr: "스피커를 눌러 발음 듣기"
+    },
+    speakingStatus: {
+      vi: "Đang phát...",
+      en: "Playing...",
+      zh: "正在播放...",
+      kr: "재생 중..."
+    },
+    currencyOfflineBadge: {
+      vi: "100% Ngoại tuyến",
+      en: "100% Offline",
+      zh: "100% 离线可用",
+      kr: "100% 오프라인"
+    },
+    currencyForeignLabel: {
+      vi: "Số tiền ngoại tệ",
+      en: "Foreign Amount",
+      zh: "外币金额",
+      kr: "외화 금액"
+    },
+    currencyAmountPlaceholder: {
+      vi: "Nhập số tiền...",
+      en: "Enter amount...",
+      zh: "请输入金额...",
+      kr: "금액을 입력하세요..."
+    },
+    currencyVndLabel: {
+      vi: "Tương đương Việt Nam Đồng (VND):",
+      en: "Equivalent in Vietnamese Dong (VND):",
+      zh: "折合越南盾 (VND)：",
+      kr: "베트남 동(VND) 환산 금액:"
+    },
+    feedbackDurationBadge: {
+      vi: "30 Giây",
+      en: "30 Secs",
+      zh: "30秒",
+      kr: "30초"
+    },
+    feedbackFacility: {
+      vi: "Cơ sở vật chất nhà ga cảng",
+      en: "Port Terminal Facilities",
+      zh: "航站楼基础设施",
+      kr: "항만 터미널 시설"
+    },
+    feedbackService: {
+      vi: "Thái độ phục vụ & hướng dẫn",
+      en: "Staff Service & Guidance",
+      zh: "工作人员服务与引导",
+      kr: "직원 친절도 및 안내"
+    },
+    feedbackSafety: {
+      vi: "An ninh trật tự & xe đưa đón",
+      en: "Security & Shuttle Transport",
+      zh: "安全秩序与接驳交通",
+      kr: "보안 및 셔틀 교통"
+    },
+    ratingHappy: {
+      vi: "Hài lòng",
+      en: "Satisfied",
+      zh: "满意",
+      kr: "만족"
+    },
+    ratingNeutral: {
+      vi: "Bình thường",
+      en: "Neutral",
+      zh: "一般",
+      kr: "보통"
+    },
+    ratingUnhappy: {
+      vi: "Chưa hài lòng",
+      en: "Unsatisfied",
+      zh: "不满意",
+      kr: "불만족"
+    },
+    feedbackCommentPlaceholder: {
+      vi: "Góp ý thêm cho Cảng Quốc tế Cam Ranh (nếu có)...",
+      en: "Additional suggestions for Cam Ranh International Port (optional)...",
+      zh: "给金兰国际港的更多建议（选填）...",
+      kr: "깜라인 국제항에 대한 추가 의견이 있으시면 남겨주세요 (선택)..."
+    },
+    feedbackThanksTitle: {
+      vi: "CẢM ƠN QUÝ KHÁCH ĐÃ ĐÓNG GÓP Ý KIẾN!",
+      en: "THANK YOU FOR YOUR FEEDBACK!",
+      zh: "感谢您的宝贵意见！",
+      kr: "소중한 의견을 남겨주셔서 감사합니다!"
+    },
+    feedbackThanksDesc: {
+      vi: "Ý kiến của bạn là động lực để Cảng Quốc tế Cam Ranh nâng cao chất lượng phục vụ ngày một tốt hơn.",
+      en: "Your feedback helps Cam Ranh International Port continuously improve our passenger experience.",
+      zh: "您的反馈将帮助金兰国际港不断提升服务质量。",
+      kr: "귀하의 의견은 깜라인 국제항의 서비스 품질을 높이는 데 큰 도움이 됩니다."
+    },
+    emergencyModalTitle: {
+      vi: "SOS KHẨN CẤP & HỒI CẢNG",
+      en: "EMERGENCY SOS & RETURN TO PORT",
+      zh: "紧急救援 SOS 与返回码头",
+      kr: "긴급 SOS 및 항구 복귀"
+    },
+    showToDriver: {
+      vi: "ĐƯA CHO TÀI XẾ TAXI XEM",
+      en: "SHOW THIS CARD TO TAXI DRIVER",
+      zh: "请向出租车司机出示此卡片",
+      kr: "택시 기사님께 이 화면을 보여주세요"
+    },
+    driverCardMeaning: {
+      vi: "Thẻ địa chỉ tiếng Việt giúp tài xế đưa bạn về đúng Cảng Quốc tế Cam Ranh",
+      en: "Vietnamese instruction card for local drivers: \"Please take me back to Cam Ranh International Port\"",
+      zh: "越南语地址卡（供当地司机阅读）：“请带我返回金兰国际港”",
+      kr: "현지 기사님용 베트남어 안내 카드: \"깜라인 국제항으로 데려다주세요\""
+    },
+    callPortOps: {
+      vi: "Gọi Điều Hành Cảng",
+      en: "Call Port Operations",
+      zh: "呼叫港口调度",
+      kr: "항만 운영실 전화"
+    },
+    callPortSecurity: {
+      vi: "Gọi Trực Ban An Ninh",
+      en: "Call Port Security",
+      zh: "呼叫港口安保",
+      kr: "항만 보안실 전화"
+    },
+    emergencyHotlinesTitle: {
+      vi: "DANH BẠ KHẨN CẤP 24/7",
+      en: "24/7 EMERGENCY HOTLINES",
+      zh: "24小时紧急热线电话",
+      kr: "24시간 긴급 연락처"
+    },
+    closeModal: {
+      vi: "Đóng cửa sổ này",
+      en: "Close",
+      zh: "关闭窗口",
+      kr: "닫기"
     }
   }
 };

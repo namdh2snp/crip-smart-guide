@@ -121,23 +121,6 @@ export default function Tab6Emergency() {
                 </button>
               )}
               <div>
-                <label className="block text-[11px] font-bold text-slate-600">Đơn vị / Bộ phận trực (VI):</label>
-                <input
-                  type="text"
-                  value={c.role?.vi || ''}
-                  onChange={(e) => {
-                    const updated = [...contacts];
-                    updated[idx] = {
-                      ...updated[idx],
-                      role: { ...(updated[idx].role || {}), vi: e.target.value }
-                    };
-                    setContacts(updated);
-                  }}
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
-                />
-              </div>
-
-              <div>
                 <label className="block text-[11px] font-bold text-slate-600">Số Điện Thoại:</label>
                 <input
                   type="text"
@@ -150,6 +133,30 @@ export default function Tab6Emergency() {
                   className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-sos"
                 />
               </div>
+
+              {[
+                { code: 'vi', label: '🇻🇳 Đơn vị / Bộ phận trực (VI)' },
+                { code: 'en', label: '🇬🇧 Department / Role (EN)' },
+                { code: 'zh', label: '🇨🇳 部门 / 名称 (ZH)' },
+                { code: 'kr', label: '🇰🇷 담당 부서 (KR)' },
+              ].map(({ code, label }) => (
+                <div key={code}>
+                  <label className="block text-[11px] font-bold text-slate-600">{label}:</label>
+                  <input
+                    type="text"
+                    value={c.role?.[code] || ''}
+                    onChange={(e) => {
+                      const updated = [...contacts];
+                      updated[idx] = {
+                        ...updated[idx],
+                        role: { ...(updated[idx].role || {}), [code]: e.target.value }
+                      };
+                      setContacts(updated);
+                    }}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+                  />
+                </div>
+              ))}
             </div>
           ))}
         </div>

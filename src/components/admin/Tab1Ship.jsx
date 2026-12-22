@@ -137,9 +137,9 @@ export default function Tab1Ship() {
         </div>
 
         {alertConfig.enabled && (
-          <div className="space-y-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Nội dung Tiếng Việt (VI):</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">🇻🇳 Nội dung Tiếng Việt (VI):</label>
               <textarea
                 value={alertConfig.message?.vi || ''}
                 onChange={(e) => setAlertConfig({
@@ -151,12 +151,36 @@ export default function Tab1Ship() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Nội dung Tiếng Anh (EN):</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">🇬🇧 English (EN):</label>
               <textarea
                 value={alertConfig.message?.en || ''}
                 onChange={(e) => setAlertConfig({
                   ...alertConfig,
                   message: { ...(alertConfig.message || {}), en: e.target.value }
+                })}
+                rows="2"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">🇨🇳 中文 (ZH):</label>
+              <textarea
+                value={alertConfig.message?.zh || ''}
+                onChange={(e) => setAlertConfig({
+                  ...alertConfig,
+                  message: { ...(alertConfig.message || {}), zh: e.target.value }
+                })}
+                rows="2"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">🇰🇷 한국어 (KR):</label>
+              <textarea
+                value={alertConfig.message?.kr || ''}
+                onChange={(e) => setAlertConfig({
+                  ...alertConfig,
+                  message: { ...(alertConfig.message || {}), kr: e.target.value }
                 })}
                 rows="2"
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"

@@ -77,7 +77,26 @@ export function mergeWithDefault(parsed) {
     },
     safetyReports: Array.isArray(parsed.safetyReports) ? parsed.safetyReports : [],
     feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
-    dictionary: { ...defaultConfig.dictionary, ...(parsed.dictionary || {}) },
+    dictionary: (() => {
+      const mergedDict = {};
+      for (const [key, defEntry] of Object.entries(defaultConfig.dictionary || {})) {
+        mergedDict[key] = { ...defEntry };
+      }
+      if (parsed.dictionary && typeof parsed.dictionary === 'object') {
+        for (const [key, entry] of Object.entries(parsed.dictionary)) {
+          if (!entry || typeof entry !== 'object') continue;
+          const base = mergedDict[key] || {};
+          const next = { ...base };
+          for (const [langCode, text] of Object.entries(entry)) {
+            if (typeof text === 'string' && text.trim()) {
+              next[langCode] = text;
+            }
+          }
+          mergedDict[key] = next;
+        }
+      }
+      return mergedDict;
+    })(),
   };
 }
 

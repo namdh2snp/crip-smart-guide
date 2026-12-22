@@ -1,7 +1,7 @@
 # Tiến độ Dự án: CRIP Smart Guide
 
 **Cẩm nang Thông minh Cảng Quốc tế Cam Ranh (Cam Ranh International Port - Smart Guide)**  
-Cập nhật lần cuối: `2026-11-25` | Trạng thái tổng thể: **Hoàn thành 30/30 tác vụ (Phase 1 – Phase 5) • Đã nâng cấp Supabase Cloud + Realtime đa thiết bị, giao diện Hành khách 8 Tab, Bảo mật Mã PIN `/admin` & Deploy tự động Vercel**
+Cập nhật lần cuối: `2026-12-22` | Trạng thái tổng thể: **Hoàn thành 30/30 tác vụ (Phase 1 – Phase 5) • Đã nâng cấp Supabase Cloud + Realtime đa thiết bị, giao diện Hành khách 8 Tab, Bảo mật Mã PIN `/admin`, Đa ngôn ngữ toàn diện VI/EN/ZH/KR & Deploy tự động Vercel**
 
 ---
 
@@ -174,3 +174,10 @@ npm run preview
   - Xây dựng tầng xác thực `src/utils/adminAuth.js` (băm SHA-256 có salt kèm fallback thuần JS cho mạng LAN/HTTP, không lưu plaintext PIN) và màn hình khóa `src/components/admin/AdminPinGate.jsx` (bàn phím số cảm ứng + hỗ trợ gõ phím vật lý).
   - Ghi nhớ phiên quản trị **8 giờ** trên thiết bị (`LocalStorage`), tự động thu hồi phiên trên các thiết bị khác khi đổi PIN qua Supabase Realtime, tích hợp nút **Khóa nhanh** trên Header của `AdminPage.jsx`, và khóa tạm **30 giây** khi nhập sai **5 lần liên tiếp**.
   - Bổ sung mục **8.2 Bảo mật & Đổi mã PIN quản trị** trong `Tab8DataOps.jsx` (cho phép đổi PIN 4–8 chữ số đồng bộ Supabase Cloud) và giữ nguyên mã PIN khi khôi phục dữ liệu mặc định hoặc nhập file backup cũ.
+
+### 2026-12-22
+- **Chuẩn hóa đa ngôn ngữ toàn diện (`VI` / `EN` / `ZH` / `KR`)**:
+  - Loại bỏ toàn bộ chuỗi tiếng Việt hardcode trên giao diện hành khách (`PassengerPage`, `ShipStatusCard`, `WifiBanner`, `LogisticsFlow`, `TerminalMap`, `ItineraryList`, `PhraseCards`, `CurrencyCalc`, `FeedbackForm`, `SafetySosPanel`, `EmergencyModal`, `BottomBar`, `PassengerTabs`).
+  - Bổ sung tiện ích `src/utils/i18n.js` (`pickLocalized`, `localizeBerth`, `localizeTaxiCompany`, `localizeTaxiFare`, `formatDurationLabel`), mở rộng từ điển 4 ngôn ngữ trong `defaultConfig.js`, nâng cấp gộp sâu `dictionary` trong `storage.js` và định dạng tiền tệ theo ngôn ngữ trong `currency.js`.
+  - Nâng cấp biểu mẫu nhập đủ 4 ngôn ngữ tại `/admin` (`Tab1Ship`, `Tab2Logistics`, `Tab3MapPoi`, `Tab4Itinerary`, `Tab6Emergency`) và nâng phiên bản cache Service Worker (`public/sw.js` → `crip-smart-guide-v2`).
+

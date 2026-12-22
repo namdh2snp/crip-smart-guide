@@ -43,7 +43,9 @@ export default function TerminalMap() {
           <Navigation className="w-4 h-4 text-teal" />
           <span>{t('terminalMapTitle', currentLang)}</span>
         </h2>
-        <span className="text-[11px] text-slate-500 font-medium">Chạm điểm để xem chi tiết</span>
+        <span className="text-[11px] text-slate-500 font-medium">
+          {t('mapTapHint', currentLang)}
+        </span>
       </div>
 
       {/* Filter Horizontal Scrolling Pills */}

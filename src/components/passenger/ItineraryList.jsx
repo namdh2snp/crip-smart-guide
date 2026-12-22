@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatDurationLabel } from '../../utils/i18n';
 import { Compass, Clock, AlertTriangle, MapPin, CheckCircle } from 'lucide-react';
 
 export default function ItineraryList() {
@@ -13,13 +14,13 @@ export default function ItineraryList() {
 
   return (
     <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-black uppercase text-navy tracking-wider flex items-center space-x-1.5">
-          <Compass className="w-4 h-4 text-teal" />
+          <Compass className="w-4 h-4 text-teal shrink-0" />
           <span>{t('itinerariesTitle', currentLang)}</span>
         </h2>
-        <span className="text-[11px] font-bold text-teal bg-teal/10 px-2.5 py-0.5 rounded-full">
-          Tự do khám phá
+        <span className="text-[11px] font-bold text-teal bg-teal/10 px-2.5 py-0.5 rounded-full shrink-0">
+          {t('itineraryFreeExplore', currentLang)}
         </span>
       </div>
 
@@ -37,7 +38,7 @@ export default function ItineraryList() {
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              {item.duration.toUpperCase()}
+              {formatDurationLabel(item.duration, currentLang)}
             </button>
           );
         })}

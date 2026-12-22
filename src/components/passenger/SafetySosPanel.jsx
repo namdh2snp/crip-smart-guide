@@ -226,16 +226,40 @@ const UI_TEXT = {
     en: 'Submit another safety report',
     zh: '提交另一份安全报告',
     kr: '다른 안전 신고 작성'
+  },
+  photoReadError: {
+    vi: 'Không thể đọc tệp ảnh',
+    en: 'Unable to read image file',
+    zh: '无法读取图片文件',
+    kr: '이미지 파일을 읽을 수 없습니다'
+  },
+  photoInvalidError: {
+    vi: 'Tệp ảnh không hợp lệ',
+    en: 'Invalid image file',
+    zh: '无效的图片文件',
+    kr: '유효하지 않은 이미지 파일입니다'
+  },
+  photoProcessError: {
+    vi: 'Lỗi xử lý ảnh',
+    en: 'Failed to process photo',
+    zh: '图片处理失败',
+    kr: '사진 처리 중 오류가 발생했습니다'
+  },
+  removePhotoTitle: {
+    vi: 'Xóa ảnh',
+    en: 'Remove photo',
+    zh: '删除照片',
+    kr: '사진 삭제'
   }
 };
 
 function compressImageFile(file, maxWidth = 900, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh'));
+    reader.onerror = () => reject(new Error('PHOTO_READ_ERROR'));
     reader.onload = (event) => {
       const img = new Image();
-      img.onerror = () => reject(new Error('Tệp ảnh không hợp lệ'));
+      img.onerror = () => reject(new Error('PHOTO_INVALID_ERROR'));
       img.onload = () => {
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const targetW = Math.round(img.width * scale);
@@ -297,7 +321,13 @@ export default function SafetySosPanel({ onOpenEmergency }) {
       setPhotoDataUrl(compressed.dataUrl);
       setPhotoMeta({ approxKb: compressed.approxKb, name: file.name });
     } catch (err) {
-      setFormError(err.message || 'Lỗi xử lý ảnh');
+      if (err?.message === 'PHOTO_READ_ERROR') {
+        setFormError(pick(UI_TEXT.photoReadError));
+      } else if (err?.message === 'PHOTO_INVALID_ERROR') {
+        setFormError(pick(UI_TEXT.photoInvalidError));
+      } else {
+        setFormError(pick(UI_TEXT.photoProcessError));
+      }
     } finally {
       setPhotoBusy(false);
     }
@@ -620,7 +650,7 @@ export default function SafetySosPanel({ onOpenEmergency }) {
                       setPhotoMeta(null);
                     }}
                     className="absolute top-2 right-2 bg-black/70 hover:bg-sos text-white p-1.5 rounded-full transition-all"
-                    title="Xóa ảnh"
+                    title={pick(UI_TEXT.removePhotoTitle)}
                   >
                     <X className="w-4 h-4" />
                   </button>

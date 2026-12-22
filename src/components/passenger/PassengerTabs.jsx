@@ -40,7 +40,7 @@ export default function PassengerTabs({ activeTab, onSelectTab }) {
 
   return (
     <nav
-      aria-label="Danh mục chức năng hành khách"
+      aria-label={t('navAriaLabel', currentLang)}
       className="sticky top-16 z-30 bg-surface/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm"
     >
       <div className="max-w-xl mx-auto px-3 py-2">

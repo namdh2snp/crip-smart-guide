@@ -7,6 +7,8 @@ import {
   subscribeConfig,
 } from '../utils/storage';
 
+import { defaultConfig } from '../data/defaultConfig';
+
 const ConfigContext = createContext();
 
 export function ConfigProvider({ children }) {
@@ -73,14 +75,22 @@ export function ConfigProvider({ children }) {
     return res;
   }, []);
 
-  // Helper to translate key from dictionary or fallback to English/Vietnamese
+  // Helper to translate key from dictionary or fallback to defaultConfig / English / Vietnamese
   const t = useCallback(
     (key, lang = 'vi') => {
-      if (config.dictionary && config.dictionary[key]) {
-        const dictEntry = config.dictionary[key];
-        return dictEntry[lang] || dictEntry['en'] || dictEntry['vi'] || key;
-      }
-      return key;
+      const dictEntry = config.dictionary?.[key];
+      const defEntry = defaultConfig.dictionary?.[key];
+      const pick = (entry, code) =>
+        entry && typeof entry[code] === 'string' && entry[code].trim() ? entry[code] : null;
+
+      return (
+        pick(dictEntry, lang) ||
+        pick(defEntry, lang) ||
+        (lang !== 'vi' ? pick(dictEntry, 'en') || pick(defEntry, 'en') : null) ||
+        pick(dictEntry, 'vi') ||
+        pick(defEntry, 'vi') ||
+        key
+      );
     },
     [config.dictionary]
   );
