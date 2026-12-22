@@ -8,7 +8,8 @@ import {
   MessageSquareQuote,
   ShieldAlert,
   BookA,
-  Database
+  Database,
+  Bot
 } from 'lucide-react';
 
 export const ADMIN_TABS = [
@@ -20,6 +21,7 @@ export const ADMIN_TABS = [
   { id: 'emergency', label: '6. Danh bạ SOS', icon: ShieldAlert },
   { id: 'dictionary', label: '7. Từ điển đa ngữ', icon: BookA },
   { id: 'dataops', label: '8. Báo cáo, Phản hồi & Dữ liệu', icon: Database },
+  { id: 'chatbot', label: '9. Chatbot AI', icon: Bot },
 ];
 
 export default function AdminTabs({ activeTab, onSelectTab }) {

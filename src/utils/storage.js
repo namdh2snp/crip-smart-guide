@@ -75,6 +75,24 @@ export function mergeWithDefault(parsed) {
       ...defaultConfig.adminAuth,
       ...(parsed.adminAuth || {}),
     },
+    chatbot: {
+      ...defaultConfig.chatbot,
+      ...(parsed.chatbot || {}),
+      assistantName: {
+        ...(defaultConfig.chatbot?.assistantName || {}),
+        ...(parsed.chatbot?.assistantName || {}),
+      },
+      welcomeMessage: {
+        ...(defaultConfig.chatbot?.welcomeMessage || {}),
+        ...(parsed.chatbot?.welcomeMessage || {}),
+      },
+      suggestedQuestions: Array.isArray(parsed.chatbot?.suggestedQuestions)
+        ? parsed.chatbot.suggestedQuestions
+        : defaultConfig.chatbot.suggestedQuestions,
+      knowledgeBase: Array.isArray(parsed.chatbot?.knowledgeBase)
+        ? parsed.chatbot.knowledgeBase
+        : defaultConfig.chatbot.knowledgeBase,
+    },
     safetyReports: Array.isArray(parsed.safetyReports) ? parsed.safetyReports : [],
     feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
     dictionary: (() => {

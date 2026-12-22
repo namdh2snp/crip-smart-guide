@@ -11,6 +11,7 @@ import ItineraryList from '../components/passenger/ItineraryList';
 import PhraseCards from '../components/passenger/PhraseCards';
 import CurrencyCalc from '../components/passenger/CurrencyCalc';
 import WifiBanner from '../components/passenger/WifiBanner';
+import PortAiChatbot from '../components/passenger/PortAiChatbot';
 import SafetySosPanel from '../components/passenger/SafetySosPanel';
 import FeedbackForm from '../components/passenger/FeedbackForm';
 import { useLanguage } from '../context/LanguageContext';
@@ -65,6 +66,7 @@ export default function PassengerPage() {
             <>
               <ShipStatusCard hideAlert />
               <WifiBanner />
+              <PortAiChatbot />
             </>
           )}
           {activeTab === 'logistics' && <LogisticsFlow />}

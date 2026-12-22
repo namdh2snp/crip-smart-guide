@@ -523,6 +523,120 @@ export const defaultConfig = {
   safetyReports: [],
   feedbacks: [],
 
+  // 7c. AI Passenger Chatbot (Gemini + Google Search Grounding + Admin-Trained Knowledge Base)
+  chatbot: {
+    enabled: true,
+    enableWebSearch: true,
+    assistantName: {
+      vi: "Trợ lý AI Cảng Cam Ranh",
+      en: "CRIP AI Assistant",
+      zh: "金兰国际港 AI 助手",
+      kr: "깜라인 국제항 AI 도우미"
+    },
+    welcomeMessage: {
+      vi: "Xin chào! Tôi là Trợ lý AI của Cảng Quốc tế Cam Ranh. Hãy hỏi tôi về giờ về tàu, Wi-Fi, xe Shuttle, giá Taxi, tiện ích cảng hoặc thông tin du lịch Cam Ranh – Nha Trang!",
+      en: "Hello! I'm the Cam Ranh International Port AI Assistant. Ask me about All Aboard time, Wi-Fi, free Shuttle, Taxi fares, terminal facilities, or Cam Ranh – Nha Trang travel tips!",
+      zh: "您好！我是金兰国际港 AI 助手。欢迎向我咨询登船截止时间、免费 Wi-Fi、穿梭巴士、出租车参考价、航站楼设施或金兰与芽庄旅游信息！",
+      kr: "안녕하세요! 깜라인 국제항 AI 도우미입니다. 승선 마감 시간, 무료 Wi-Fi, 셔틀버스, 택시 요금, 터미널 시설 또는 깜라인·냐짱 여행 정보를 무엇이든 물어보세요!"
+    },
+    systemInstruction:
+      "Bạn là Trợ lý AI chính thức của Cảng Quốc tế Cam Ranh (Cam Ranh International Port - CRIP). Luôn trả lời lịch sự, súc tích, dễ đọc trên điện thoại và dùng đúng ngôn ngữ hành khách đang chọn. Ưu tiên tuyệt đối dữ liệu chính thức của Cảng và các câu trả lời do Ban Quản lý Cảng huấn luyện. Với các câu hỏi mở bên ngoài (thời tiết, ẩm thực, địa điểm tham quan, đổi tiền, giao thông Cam Ranh - Nha Trang...), hãy tra cứu thông tin trực tuyến mới nhất và luôn nhắc du khách quay về cảng trước giờ All Aboard.",
+    suggestedQuestions: [
+      {
+        id: "sq-1",
+        text: {
+          vi: "Mấy giờ phải quay lại tàu?",
+          en: "What time is All Aboard?",
+          zh: "最晚几点必须返回游轮？",
+          kr: "몇 시까지 배로 돌아가야 하나요?"
+        }
+      },
+      {
+        id: "sq-2",
+        text: {
+          vi: "Wi-Fi miễn phí & xe Shuttle đi đâu?",
+          en: "Free Wi-Fi & Shuttle bus info?",
+          zh: "免费 Wi-Fi 密码和穿梭巴士怎么坐？",
+          kr: "무료 Wi-Fi와 셔틀버스 안내?"
+        }
+      },
+      {
+        id: "sq-3",
+        text: {
+          vi: "Giá taxi đi Nha Trang bao nhiêu?",
+          en: "How much is a taxi to Nha Trang?",
+          zh: "去芽庄打车多少钱？",
+          kr: "냐짱까지 택시 요금이 얼마인가요?"
+        }
+      },
+      {
+        id: "sq-4",
+        text: {
+          vi: "Gợi ý ăn uống, tham quan gần cảng?",
+          en: "Best food & places near the port?",
+          zh: "港口附近有什么美食和景点？",
+          kr: "항구 근처 맛집과 추천 명소는?"
+        }
+      }
+    ],
+    knowledgeBase: [
+      {
+        id: "kb-1",
+        enabled: true,
+        question: {
+          vi: "Quy định mang hàng miễn thuế và giấy tờ khi tái nhập tàu",
+          en: "Customs, duty-free & documents when re-boarding the ship",
+          zh: "重新登船时的证件与免税购物规定",
+          kr: "재승선 시 서류 및 면세 쇼핑 규정"
+        },
+        keywords:
+          "hải quan, miễn thuế, mua sắm, rượu, thuốc lá, giấy tờ, hộ chiếu, seapass, customs, duty free, alcohol, shopping, passport, 免税, 海关, 护照, 면세, 세관, 여권",
+        answer: {
+          vi: "Quý khách vui lòng mang theo thẻ lên tàu (SeaPass) và hộ chiếu/bản sao hộ chiếu khi qua cổng kiểm soát an ninh. Các mặt hàng chất lỏng, rượu hoặc đặc sản mua tại nhà ga miễn thuế cần giữ nguyên hóa đơn và tuân thủ quy định an ninh của hãng tàu.",
+          en: "Please carry your cruise boarding card (SeaPass) and passport/copy at security checkpoints. Keep receipts for duty-free alcohol, liquids, and souvenirs, and follow your cruise line's boarding rules.",
+          zh: "通过港口安检时请随身携带登船房卡（SeaPass）及护照/复印件。在免税店购买的酒类、液体及特产请保留小票，并遵守邮轮公司的登船安检规定。",
+          kr: "보안 검색대 통과 시 크루즈 승선 카드(SeaPass)와 여권(또는 사본)을 지참해 주세요. 면세 주류·액체류·기념품은 영수증을 보관하고 선사의 승선 규정을 따라주세요."
+        }
+      },
+      {
+        id: "kb-2",
+        enabled: true,
+        question: {
+          vi: "Đón xe công nghệ (Grab) hoặc xe đặt riêng ở đâu?",
+          en: "Where to meet Grab or a private car outside the port?",
+          zh: "在哪里乘坐网约车 (Grab) 或预约专车？",
+          kr: "그랩(Grab) 또는 예약 차량은 어디서 타나요?"
+        },
+        keywords:
+          "grab, xe công nghệ, xe ngoài, đón xe, cổng 2, cổng kiểm soát, private car, pickup, gate 2, 网约车, 专车, 2号门, 그랩, 픽업, 제2검문소, 게이트",
+        answer: {
+          vi: "Vì khu vực cầu tàu thuộc vùng kiểm soát an ninh hàng hải, xe công nghệ (Grab) và xe cá nhân không đăng ký trước sẽ đón khách ngoài Cổng kiểm soát số 2. Quý khách vui lòng lên xe Shuttle Bus miễn phí của Cảng để di chuyển ra Cổng số 2.",
+          en: "Because the pier is a restricted maritime security zone, Grab and unregistered private cars pick up passengers outside Security Gate 2. Please take the Port's complimentary Shuttle Bus directly to Gate 2.",
+          zh: "由于码头泊位属于海事安保管制区，网约车（Grab）及未报备私家车需在2号安检门外接送旅客。请乘坐港口免费穿梭巴士前往2号门。",
+          kr: "선석 구역은 보안 통제 구역이므로 그랩(Grab) 및 미등록 개인 차량은 제2검문소 외부에서 탑승 가능합니다. 항구 무료 셔틀버스를 타고 제2검문소로 이동해 주세요."
+        }
+      },
+      {
+        id: "kb-3",
+        enabled: true,
+        question: {
+          vi: "Thanh toán bằng thẻ tín dụng hay tiền mặt VND?",
+          en: "Should I use credit card or VND cash in Cam Ranh & Nha Trang?",
+          zh: "在金兰和芽庄使用信用卡还是越南盾现金？",
+          kr: "깜라인·냐짱에서 신용카드와 현금(VND) 결제 안내"
+        },
+        keywords:
+          "tiền mặt, thẻ tín dụng, visa, mastercard, thanh toán, đổi tiền, atm, vnd, usd, cash, credit card, payment, exchange, 现金, 刷卡, 兑换, 현금, 카드, 환전",
+        answer: {
+          vi: "Các trung tâm thương mại, nhà hàng lớn và cửa hàng miễn thuế chấp nhận thẻ Visa/Mastercard. Khi đi chợ địa phương (Chợ Đầm), quán ăn đường phố và taxi, quý khách nên đổi sẵn một ít tiền mặt VND tại quầy Đổi ngoại tệ / ATM ngay trong nhà ga cảng.",
+          en: "Major malls, restaurants, and duty-free shops accept Visa/Mastercard. For local markets (Dam Market), street food, and taxis, we recommend exchanging some VND cash at the Currency Exchange / ATM inside the terminal.",
+          zh: "大型商场、餐厅和免税店支持 Visa/Mastercard；但在当地市场（如达姆市场）、街头小吃和出租车消费时，建议先在港口航站楼内的换汇处或 ATM 准备少量越南盾现金。",
+          kr: "대형 쇼핑몰, 레스토랑, 면세점에서는 Visa/Mastercard 결제가 가능합니다. 재래시장(담 시장), 길거리 음식, 택시 이용 시 터미널 내 환전소나 ATM에서 소액의 VND 현금을 준비해 주세요."
+        }
+      }
+    ]
+  },
+
   // 8. Multilingual Dictionary (VI, EN, ZH, KR)
   dictionary: {
     appTitle: {
@@ -1052,6 +1166,96 @@ export const defaultConfig = {
       en: "Close",
       zh: "关闭窗口",
       kr: "닫기"
+    },
+    chatbotBadge: {
+      vi: "AI + Tìm kiếm",
+      en: "AI + Web",
+      zh: "AI 联网问答",
+      kr: "AI + 웹 검색"
+    },
+    chatbotBadgeOffline: {
+      vi: "Tri thức Cảng",
+      en: "Port Knowledge",
+      zh: "港口知识库",
+      kr: "항만 지식"
+    },
+    chatbotExpand: {
+      vi: "Mở trò chuyện",
+      en: "Open Chat",
+      zh: "展开对话",
+      kr: "채팅 열기"
+    },
+    chatbotCollapse: {
+      vi: "Thu gọn",
+      en: "Collapse",
+      zh: "收起",
+      kr: "접기"
+    },
+    chatbotSuggestedLabel: {
+      vi: "Câu hỏi nhanh (chạm để hỏi ngay):",
+      en: "Quick questions (tap to ask):",
+      zh: "热门提问（点击立即咨询）：",
+      kr: "빠른 질문 (눌러서 바로 질문):"
+    },
+    chatbotPlaceholder: {
+      vi: "Hỏi về tàu, Wi-Fi, taxi, du lịch Cam Ranh...",
+      en: "Ask about ship, Wi-Fi, taxi, Cam Ranh travel...",
+      zh: "咨询游轮、Wi-Fi、出租车或金兰芽庄旅游...",
+      kr: "선박, Wi-Fi, 택시, 깜라인·냐짱 여행을 물어보세요..."
+    },
+    chatbotSend: {
+      vi: "Gửi",
+      en: "Send",
+      zh: "发送",
+      kr: "전송"
+    },
+    chatbotThinking: {
+      vi: "Trợ lý AI đang trả lời...",
+      en: "AI Assistant is thinking...",
+      zh: "AI 助手正在思考...",
+      kr: "AI 도우미가 답변 작성 중..."
+    },
+    chatbotReset: {
+      vi: "Cuộc trò chuyện mới",
+      en: "New chat",
+      zh: "重新开始",
+      kr: "새 대화"
+    },
+    chatbotSourceWeb: {
+      vi: "AI + Tra cứu trực tuyến",
+      en: "AI + Live Web Search",
+      zh: "AI + 实时联网搜索",
+      kr: "AI + 실시간 웹 검색"
+    },
+    chatbotSourceAi: {
+      vi: "Trợ lý AI Cảng",
+      en: "Port AI Assistant",
+      zh: "港口 AI 助手",
+      kr: "항만 AI 도우미"
+    },
+    chatbotSourceTrained: {
+      vi: "Huấn luyện bởi Ban Quản lý Cảng",
+      en: "Trained by Port Management",
+      zh: "港口管理方官方解答",
+      kr: "항만 관리처 공식 학습 답변"
+    },
+    chatbotSourceCms: {
+      vi: "Dữ liệu trực tiếp Cảng CRIP",
+      en: "Live CRIP Port Data",
+      zh: "金兰国际港实时数据",
+      kr: "깜라인 국제항 실시간 정보"
+    },
+    chatbotSourcesLabel: {
+      vi: "Nguồn tham khảo:",
+      en: "Sources:",
+      zh: "参考来源：",
+      kr: "참고 출처:"
+    },
+    chatbotNoMatch: {
+      vi: "Hiện tôi đang trả lời bằng dữ liệu nội bộ của Cảng (chế độ ngoại tuyến/chưa kích hoạt AI trực tuyến). Quý khách có thể hỏi về: giờ về tàu All Aboard, mật khẩu Wi-Fi, xe Shuttle miễn phí, giá Taxi, bản đồ tiện ích, lịch trình 4h/6h/8h, đổi tiền hoặc số khẩn cấp SOS!",
+      en: "I'm currently answering from Port Knowledge (offline / local mode). You can ask me about: All Aboard time, free Wi-Fi password, Shuttle bus, Taxi fares, Terminal Map facilities, 4h/6h/8h itineraries, currency exchange, or 24/7 SOS hotlines!",
+      zh: "当前正在使用港口本地知识库为您解答（离线/本地模式）。您可以咨询：登船截止时间、免费 Wi-Fi 密码、穿梭巴士、出租车价格、航站楼设施、4/6/8小时行程、汇率换算或24小时紧急热线！",
+      kr: "현재 항만 자체 지식(오프라인/로컬 모드)으로 답변 중입니다. 승선 마감 시간, 무료 Wi-Fi 비밀번호, 셔틀버스, 택시 요금, 터미널 시설, 4/6/8시간 추천 일정, 환율 또는 24시간 SOS 연락처에 대해 질문해 보세요!"
     }
   }
 };

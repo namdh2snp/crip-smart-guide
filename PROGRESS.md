@@ -176,8 +176,14 @@ npm run preview
   - Bổ sung mục **8.2 Bảo mật & Đổi mã PIN quản trị** trong `Tab8DataOps.jsx` (cho phép đổi PIN 4–8 chữ số đồng bộ Supabase Cloud) và giữ nguyên mã PIN khi khôi phục dữ liệu mặc định hoặc nhập file backup cũ.
 
 ### 2026-12-22
-- **Chuẩn hóa đa ngôn ngữ toàn diện (`VI` / `EN` / `ZH` / `KR`)**:
+- **Chuẩn hóa đa ngôn ngữ toàn diện (`VI` / `EN` / `ZH` / `KR`) (`385142a`)**:
   - Loại bỏ toàn bộ chuỗi tiếng Việt hardcode trên giao diện hành khách (`PassengerPage`, `ShipStatusCard`, `WifiBanner`, `LogisticsFlow`, `TerminalMap`, `ItineraryList`, `PhraseCards`, `CurrencyCalc`, `FeedbackForm`, `SafetySosPanel`, `EmergencyModal`, `BottomBar`, `PassengerTabs`).
   - Bổ sung tiện ích `src/utils/i18n.js` (`pickLocalized`, `localizeBerth`, `localizeTaxiCompany`, `localizeTaxiFare`, `formatDurationLabel`), mở rộng từ điển 4 ngôn ngữ trong `defaultConfig.js`, nâng cấp gộp sâu `dictionary` trong `storage.js` và định dạng tiền tệ theo ngôn ngữ trong `currency.js`.
   - Nâng cấp biểu mẫu nhập đủ 4 ngôn ngữ tại `/admin` (`Tab1Ship`, `Tab2Logistics`, `Tab3MapPoi`, `Tab4Itinerary`, `Tab6Emergency`) và nâng phiên bản cache Service Worker (`public/sw.js` → `crip-smart-guide-v2`).
+- **Tích hợp Chatbot Trợ lý AI Hành khách trên Tab 1 & Tab 9 Huấn luyện AI trong `/admin`**:
+  - Tạo Vercel Serverless Function `api/chat.js` kết nối **Google Gemini API (`gemini-2.5-flash`) + Google Search Grounding** (trả lời tự động theo thông tin mới nhất trên mạng kèm trích dẫn nguồn, ưu tiên dữ liệu chính thức Cảng & Kho tri thức Admin huấn luyện), cập nhật `vercel.json` loại trừ `/api/` khỏi SPA rewrite và `public/sw.js` (`v3`) bỏ qua cache `/api/`.
+  - Xây dựng bộ máy lai `src/utils/chatbot.js` hỗ trợ tự động fallback ngoại tuyến/cục bộ theo Kho tri thức Admin + dữ liệu CMS trực tiếp (tàu, All Aboard, Wi-Fi, Shuttle, Taxi, bản đồ, lịch trình, tỷ giá, SOS).
+  - Xây dựng thẻ Chatbot gọn mở rộng mượt `src/components/passenger/PortAiChatbot.jsx` ngay dưới `WifiBanner` trong Tab 1 (câu hỏi gợi ý 1 chạm, gắn huy hiệu nguồn trả lời, 100% đa ngôn ngữ `VI/EN/ZH/KR`).
+  - Xây dựng **Tab 9 (`src/components/admin/Tab9Chatbot.jsx`)** trong `/admin`: bật/tắt Chatbot & tra cứu Google Search, chỉnh System Prompt, tên/lời chào 4 ngôn ngữ, CRUD câu hỏi gợi ý, CRUD Kho tri thức Q&A huấn luyện (từ khóa + câu hỏi + câu trả lời 4 ngôn ngữ) và khung kiểm thử trực tiếp.
+
 

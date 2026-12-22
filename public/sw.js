@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crip-smart-guide-v2';
+const CACHE_NAME = 'crip-smart-guide-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -32,8 +32,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Never intercept Supabase API or Realtime requests
-  if (event.request.url.includes('supabase.co')) {
+  // Never intercept Supabase API, Realtime, or Vercel /api/ serverless requests
+  if (
+    event.request.url.includes('supabase.co') ||
+    event.request.url.includes('/api/')
+  ) {
     return;
   }
 

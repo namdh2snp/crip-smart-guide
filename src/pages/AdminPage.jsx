@@ -10,6 +10,7 @@ import Tab5Phrases from '../components/admin/Tab5Phrases';
 import Tab6Emergency from '../components/admin/Tab6Emergency';
 import Tab7Dictionary from '../components/admin/Tab7Dictionary';
 import Tab8DataOps from '../components/admin/Tab8DataOps';
+import Tab9Chatbot from '../components/admin/Tab9Chatbot';
 import {
   ArrowLeft,
   ShieldCheck,
@@ -162,6 +163,7 @@ export default function AdminPage() {
           {activeTab === 'emergency' && <Tab6Emergency />}
           {activeTab === 'dictionary' && <Tab7Dictionary />}
           {activeTab === 'dataops' && <Tab8DataOps />}
+          {activeTab === 'chatbot' && <Tab9Chatbot />}
         </div>
       </main>
     </div>
