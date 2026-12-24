@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { buildGoogleMapsEmbedUrl } from '../../utils/maps';
-import { compressImageToDataUrl } from '../../utils/imageUpload';
+import AdminImageEditorModal from './AdminImageEditorModal';
 import {
   Save,
   Check,
@@ -10,6 +10,8 @@ import {
   Navigation,
   Crosshair,
   Upload,
+  Camera,
+  Crop,
   Loader2,
 } from 'lucide-react';
 
@@ -22,15 +24,26 @@ const LANGS = [
   { code: 'kr', label: '🇰🇷 한국어 (KR)' },
 ];
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Không thể đọc ảnh'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function Tab6Emergency() {
   const { config, updateConfig } = useConfig();
   const [returnCard, setReturnCard] = useState(() => clone(config.returnPortCard, {}));
   const [contacts, setContacts] = useState(() => clone(config.emergencyContacts, []));
   const [sosDest, setSosDest] = useState(() => clone(config.sosDestination, {}));
   const [gpsBusy, setGpsBusy] = useState(false);
-  const [photoBusy, setPhotoBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorSrc, setEditorSrc] = useState('');
   const photoInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   useEffect(() => {
     setReturnCard(clone(config.returnPortCard, {}));
@@ -61,18 +74,12 @@ export default function Tab6Emergency() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setPhotoBusy(true);
     try {
-      const compressed = await compressImageToDataUrl(file, {
-        maxWidth: 800,
-        maxHeight: 540,
-        quality: 0.76,
-      });
-      setSosDest((prev) => ({ ...prev, photoUrl: compressed.dataUrl }));
+      const rawDataUrl = await readFileAsDataUrl(file);
+      setEditorSrc(rawDataUrl);
+      setEditorOpen(true);
     } catch (err) {
-      console.error('Failed to compress SOS destination photo:', err);
-    } finally {
-      setPhotoBusy(false);
+      console.error('Failed to read SOS destination photo:', err);
     }
   };
 
@@ -355,15 +362,15 @@ export default function Tab6Emergency() {
 
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-              Ảnh thực tế địa điểm tập kết (URL hoặc tải ảnh):
+              Ảnh thực tế địa điểm tập kết (URL, tải ảnh hoặc chụp trực tiếp):
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 value={sosDest.photoUrl || ''}
                 onChange={(e) => setSosDest({ ...sosDest, photoUrl: e.target.value })}
                 placeholder="/images/places/poi-shuttle.jpg"
-                className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
+                className="flex-1 min-w-[160px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
               />
               <input
                 ref={photoInputRef}
@@ -372,16 +379,53 @@ export default function Tab6Emergency() {
                 onChange={handleUploadSosPhoto}
                 className="hidden"
               />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleUploadSosPhoto}
+                className="hidden"
+              />
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                disabled={photoBusy}
                 className="bg-navy hover:bg-navy-light text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1 shrink-0"
               >
                 <Upload className="w-3.5 h-3.5 text-teal-light" />
-                <span>{photoBusy ? '...' : 'Tải ảnh'}</span>
+                <span>Tải &amp; Sửa ảnh</span>
               </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="bg-teal hover:bg-teal-dark text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1 shrink-0"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Chụp ảnh</span>
+              </button>
+              {sosDest.photoUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorSrc(sosDest.photoUrl);
+                    setEditorOpen(true);
+                  }}
+                  className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-xl flex items-center space-x-1 shrink-0"
+                >
+                  <Crop className="w-3.5 h-3.5" />
+                  <span>Cắt / Xoay</span>
+                </button>
+              )}
             </div>
+            {sosDest.photoUrl && (
+              <div className="mt-2 rounded-xl overflow-hidden border border-slate-200 h-28 max-w-xs bg-slate-100">
+                <img
+                  src={sosDest.photoUrl}
+                  alt="SOS destination preview"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -434,6 +478,22 @@ export default function Tab6Emergency() {
           <span>{saved ? 'ĐÃ LƯU DANH BẠ & BẢN ĐỒ SOS!' : 'LƯU DANH BẠ SOS & BẢN ĐỒ HỒI CẢNG'}</span>
         </button>
       </div>
+
+      <AdminImageEditorModal
+        isOpen={editorOpen}
+        imageSrc={editorSrc}
+        mode="photo"
+        title="Chỉnh sửa Ảnh Địa điểm Tập kết SOS (Khung 16:9)"
+        onCancel={() => {
+          setEditorOpen(false);
+          setEditorSrc('');
+        }}
+        onApply={(editedDataUrl) => {
+          setSosDest((prev) => ({ ...prev, photoUrl: editedDataUrl }));
+          setEditorOpen(false);
+          setEditorSrc('');
+        }}
+      />
     </form>
   );
 }

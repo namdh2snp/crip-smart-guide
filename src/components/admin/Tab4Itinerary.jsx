@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
-import { compressImageToDataUrl } from '../../utils/imageUpload';
+import AdminImageEditorModal from './AdminImageEditorModal';
 import {
   Save,
   Check,
@@ -8,6 +8,8 @@ import {
   Trash2,
   MapPin,
   Upload,
+  Camera,
+  Crop,
   Image as ImageIcon,
   X,
   ChevronDown,
@@ -23,14 +25,29 @@ const LANGS = [
   { code: 'kr', label: '🇰🇷 KR' },
 ];
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Không thể đọc ảnh'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function Tab4Itinerary() {
   const { config, updateConfig } = useConfig();
   const [itineraries, setItineraries] = useState(() => clone(config.itineraries));
   const [activeItIdx, setActiveItIdx] = useState(0);
   const [expandedStopKey, setExpandedStopKey] = useState(null);
   const [newImgUrls, setNewImgUrls] = useState({});
-  const [uploadingKey, setUploadingKey] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [editorState, setEditorState] = useState({
+    open: false,
+    src: '',
+    stopIdx: null,
+    imgIdx: null,
+    title: '',
+  });
 
   useEffect(() => {
     setItineraries(clone(config.itineraries));
@@ -111,23 +128,34 @@ export default function Tab4Itinerary() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const key = `${activeItIdx}-${stopIdx}`;
-    setUploadingKey(key);
     try {
-      const compressed = await compressImageToDataUrl(file, {
-        maxWidth: 800,
-        maxHeight: 600,
-        quality: 0.75,
+      const rawDataUrl = await readFileAsDataUrl(file);
+      setEditorState({
+        open: true,
+        src: rawDataUrl,
+        stopIdx,
+        imgIdx: null,
+        title: 'Cắt & Chỉnh sửa Ảnh Địa điểm Tham quan (Khung 16:9)',
       });
-      updateStop(stopIdx, (s) => ({
-        ...s,
-        images: [...(Array.isArray(s.images) ? s.images : []), compressed.dataUrl],
-      }));
     } catch (err) {
-      console.error('Failed to compress stop image:', err);
-    } finally {
-      setUploadingKey(null);
+      console.error('Failed to read stop image:', err);
     }
+  };
+
+  const handleApplyStopImage = (editedDataUrl) => {
+    const { stopIdx, imgIdx } = editorState;
+    if (typeof stopIdx === 'number') {
+      updateStop(stopIdx, (s) => {
+        const imgs = Array.isArray(s.images) ? [...s.images] : [];
+        if (typeof imgIdx === 'number' && imgIdx >= 0 && imgIdx < imgs.length) {
+          imgs[imgIdx] = editedDataUrl;
+        } else {
+          imgs.push(editedDataUrl);
+        }
+        return { ...s, images: imgs };
+      });
+    }
+    setEditorState({ open: false, src: '', stopIdx: null, imgIdx: null, title: '' });
   };
 
   const handleRemoveStopImage = (stopIdx, imgIdx) => {
@@ -424,34 +452,76 @@ export default function Tab4Itinerary() {
                           </label>
 
                           {images.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-2.5">
                               {images.map((imgUrl, imgIdx) => (
                                 <div
                                   key={imgIdx}
-                                  className="relative w-28 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
+                                  className="relative w-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
                                 >
-                                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                  <div className="relative h-20">
+                                    <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveStopImage(stopIdx, imgIdx)}
+                                      className="absolute top-1 right-1 bg-black/70 hover:bg-sos text-white p-1 rounded-full"
+                                      title="Xóa ảnh"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
                                   <button
                                     type="button"
-                                    onClick={() => handleRemoveStopImage(stopIdx, imgIdx)}
-                                    className="absolute top-1 right-1 bg-black/70 hover:bg-sos text-white p-1 rounded-full"
-                                    title="Xóa ảnh"
+                                    onClick={() =>
+                                      setEditorState({
+                                        open: true,
+                                        src: imgUrl,
+                                        stopIdx,
+                                        imgIdx,
+                                        title: `Chỉnh sửa Ảnh #${imgIdx + 1} (Cắt / Zoom / Xoay)`,
+                                      })
+                                    }
+                                    className="w-full bg-white hover:bg-teal hover:text-white text-navy text-[10px] font-bold py-1 flex items-center justify-center space-x-1 border-t border-slate-200 transition-all"
                                   >
-                                    <X className="w-3 h-3" />
+                                    <Crop className="w-3 h-3" />
+                                    <span>Cắt / Sửa ảnh</span>
                                   </button>
                                 </div>
                               ))}
                             </div>
                           )}
 
-                          <div className="flex flex-col sm:flex-row gap-2">
+                          <div className="flex flex-wrap gap-2">
+                            <label className="bg-teal hover:bg-teal-dark text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center justify-center space-x-1 cursor-pointer shrink-0">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>Tải ảnh &amp; Cắt sửa</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleUploadStopImage(e, stopIdx)}
+                                className="hidden"
+                              />
+                            </label>
+                            <label className="bg-navy hover:bg-navy-light text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center justify-center space-x-1 cursor-pointer shrink-0">
+                              <Camera className="w-3.5 h-3.5 text-teal-light" />
+                              <span>Chụp Camera</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                onChange={(e) => handleUploadStopImage(e, stopIdx)}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex gap-2">
                             <input
                               type="text"
                               value={newImgUrls[stopKey] || ''}
                               onChange={(e) =>
                                 setNewImgUrls((prev) => ({ ...prev, [stopKey]: e.target.value }))
                               }
-                              placeholder="Dán URL ảnh (/images/places/... hoặc https://...)"
+                              placeholder="Hoặc dán URL ảnh (/images/places/... hoặc https://...)"
                               className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
                             />
                             <button
@@ -461,18 +531,6 @@ export default function Tab4Itinerary() {
                             >
                               + Thêm URL
                             </button>
-                            <label className="bg-teal hover:bg-teal-dark text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center justify-center space-x-1 cursor-pointer shrink-0">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>
-                                {uploadingKey === stopKey ? 'Đang nén...' : 'Tải ảnh từ máy'}
-                              </span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => handleUploadStopImage(e, stopIdx)}
-                                className="hidden"
-                              />
-                            </label>
                           </div>
                         </div>
 
@@ -516,6 +574,17 @@ export default function Tab4Itinerary() {
           <span>{saved ? 'ĐÃ LƯU LỊCH TRÌNH & ĐIỂM ĐẾN!' : 'LƯU LỊCH TRÌNH DU LỊCH'}</span>
         </button>
       </div>
+
+      <AdminImageEditorModal
+        isOpen={editorState.open}
+        imageSrc={editorState.src}
+        mode="photo"
+        title={editorState.title}
+        onCancel={() =>
+          setEditorState({ open: false, src: '', stopIdx: null, imgIdx: null, title: '' })
+        }
+        onApply={handleApplyStopImage}
+      />
     </form>
   );
 }

@@ -187,11 +187,16 @@ npm run preview
   - Xây dựng **Tab 9 (`src/components/admin/Tab9Chatbot.jsx`)** trong `/admin`: bật/tắt Chatbot & tra cứu Google Search, chỉnh System Prompt, tên/lời chào 4 ngôn ngữ, CRUD câu hỏi gợi ý, CRUD Kho tri thức Q&A huấn luyện (từ khóa + câu hỏi + câu trả lời 4 ngôn ngữ) và khung kiểm thử trực tiếp.
 
 ### 2026-12-24
-- **Nâng cấp Sơ đồ POI (Icon tùy chỉnh & Ảnh thực tế), Lịch trình (Bản đồ, Địa chỉ, Bộ ảnh & Tóm tắt) và Bản đồ dẫn đường SOS**:
+- **Nâng cấp Sơ đồ POI (Icon tùy chỉnh & Ảnh thực tế), Lịch trình (Bản đồ, Địa chỉ, Bộ ảnh & Tóm tắt) và Bản đồ dẫn đường SOS (`82c5b42`)**:
   - **Sơ đồ nhà ga (`TerminalMap.jsx`, `Tab3MapPoi.jsx`, `src/utils/poiIcons.js`)**: Bổ sung bộ chọn trực quan 18 icon + tùy chọn tải/dán ảnh icon riêng hiển thị ngay trên bản đồ; khi chạm vào icon hiển thị **hình ảnh thực tế của địa điểm** kèm chế độ phóng to toàn màn hình.
   - **Lịch trình gợi ý (`ItineraryList.jsx`, `Tab4Itinerary.jsx`, `src/utils/maps.js`)**: Tích hợp **bản đồ hướng dẫn tuyến tham quan** & nút mở toàn bộ lộ trình Google Maps, hiển thị **địa chỉ cụ thể** & khoảng cách từ cảng cho từng điểm dừng; bấm chọn địa điểm mở hộp chi tiết gồm **thư viện nhiều hình ảnh**, **tóm tắt sơ lược 4 ngôn ngữ**, bản đồ vị trí và nút sao chép địa chỉ / chỉ đường 1 chạm.
   - **Bản đồ dẫn đường SOS (`SafetySosPanel.jsx`, `EmergencyModal.jsx`, `Tab6Emergency.jsx`)**: Bổ sung cấu hình `sosDestination` trong Admin Tab 6 (tên 4 ngôn ngữ, địa chỉ, tọa độ GPS + nút lấy GPS hiện tại, ảnh thực tế, hướng dẫn di chuyển, xem trước bản đồ) hiển thị bản đồ hướng dẫn trực tiếp & nút dẫn đường 1 chạm trên Tab SOS và Modal khẩn cấp.
   - Bổ sung bộ 12 ảnh địa điểm ngoại tuyến trong `public/images/places/`, hỗ trợ nén ảnh tải lên qua `src/utils/imageUpload.js`, gộp tương thích ngược dữ liệu Supabase trong `storage.js` và nâng cache PWA `public/sw.js` lên `v4`.
+- **Trình chỉnh sửa trực tiếp Icon & Ảnh thực tế ngay trên trang Quản trị (`/admin`)**:
+  - Xây dựng trình chỉnh sửa ảnh tương tác trên Canvas `src/components/admin/AdminImageEditorModal.jsx` (kéo căn khung, thu phóng 100%–300%, xoay trái/phải 90°, lật ngang; khung cắt tròn 1:1 cho Icon bản đồ và khung 16:9 cho Ảnh thực tế).
+  - Nâng cấp `Tab3MapPoi.jsx` & `TerminalMap.jsx`: chỉnh trực tiếp **màu nền/viền Icon** (8 màu + bảng màu tự do), **kích thước Icon** (`Nhỏ`/`Vừa`/`Lớn`), **chụp Camera / tải ảnh / cắt tròn Icon**, **quản lý nhiều ảnh thực tế cho mỗi POI** (chụp Camera, tải ảnh + cắt sửa, chọn nhanh từ 12 ảnh mẫu có sẵn, đặt ảnh chính, xóa) cùng **khung xem trước thẻ hành khách trực tiếp** và nút Lưu nhanh ngay đầu trang.
+  - Tích hợp chụp Camera & cắt/xoay ảnh trực tiếp bằng `AdminImageEditorModal` vào cả `Tab4Itinerary.jsx` và `Tab6Emergency.jsx`.
+
 
 
 

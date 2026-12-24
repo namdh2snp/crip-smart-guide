@@ -89,12 +89,23 @@ export function mergeWithDefault(parsed) {
       const defaultByCat = new Map((defaultConfig.mapPois || []).map((p) => [p.category, p]));
       return parsed.mapPois.map((poi) => {
         const fallback = defaultById.get(poi.id) || defaultByCat.get(poi.category) || {};
+        const resolvedPhotoUrl =
+          poi.photoUrl !== undefined ? poi.photoUrl : (fallback.photoUrl || '');
+        const resolvedPhotos = Array.isArray(poi.photos)
+          ? poi.photos.filter(Boolean)
+          : resolvedPhotoUrl
+          ? [resolvedPhotoUrl]
+          : [];
         return {
           ...fallback,
           ...poi,
           icon: poi.icon || fallback.icon || 'MapPin',
-          iconImageUrl: poi.iconImageUrl !== undefined ? poi.iconImageUrl : (fallback.iconImageUrl || ''),
-          photoUrl: poi.photoUrl !== undefined ? poi.photoUrl : (fallback.photoUrl || ''),
+          iconColor: poi.iconColor || fallback.iconColor || '#0A2540',
+          iconSize: poi.iconSize || fallback.iconSize || 'md',
+          iconImageUrl:
+            poi.iconImageUrl !== undefined ? poi.iconImageUrl : (fallback.iconImageUrl || ''),
+          photoUrl: resolvedPhotos[0] || resolvedPhotoUrl || '',
+          photos: resolvedPhotos,
         };
       });
     })(),
