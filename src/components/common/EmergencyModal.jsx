@@ -1,7 +1,9 @@
 import React from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { X, Phone, MapPin, AlertTriangle, ShieldCheck, ShieldAlert, Car } from 'lucide-react';
+import { pickLocalized } from '../../utils/i18n';
+import { buildDirectionsUrl } from '../../utils/maps';
+import { X, Phone, MapPin, ShieldAlert, Car, Navigation, ExternalLink } from 'lucide-react';
 
 export default function EmergencyModal({ isOpen, onClose }) {
   const { config, t } = useConfig();
@@ -10,6 +12,7 @@ export default function EmergencyModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const card = config.returnPortCard || {};
+  const sosDest = config.sosDestination || {};
   const contacts = config.emergencyContacts || [];
 
   return (
@@ -84,6 +87,22 @@ export default function EmergencyModal({ isOpen, onClose }) {
                 </a>
               )}
             </div>
+
+            {/* Admin-Defined SOS Guided Map Direct Link */}
+            {sosDest.enabled !== false && (
+              <a
+                href={buildDirectionsUrl(sosDest)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2.5 w-full bg-teal hover:bg-teal-dark text-white font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow transition-all"
+              >
+                <Navigation className="w-4 h-4 shrink-0" />
+                <span className="truncate">
+                  {t('sosOpenDirectionsBtn', currentLang)} — {pickLocalized(sosDest.name, currentLang)}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            )}
           </div>
 
           {/* EMERGENCY CONTACTS LIST */}

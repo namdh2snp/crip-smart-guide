@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crip-smart-guide-v3';
+const CACHE_NAME = 'crip-smart-guide-v4';
 
 const STATIC_ASSETS = [
   '/',
@@ -6,7 +6,19 @@ const STATIC_ASSETS = [
   '/manifest.json',
   '/crip-map.png',
   '/images/crip-logo.svg',
-  '/images/terminal-map.svg'
+  '/images/terminal-map.svg',
+  '/images/places/bai-dai-beach.jpg',
+  '/images/places/tu-van-pagoda.jpg',
+  '/images/places/ponagar-towers.jpg',
+  '/images/places/dam-market.jpg',
+  '/images/places/i-resort-mud.jpg',
+  '/images/places/long-son-buddha.jpg',
+  '/images/places/poi-currency.jpg',
+  '/images/places/poi-sim.jpg',
+  '/images/places/poi-medical.jpg',
+  '/images/places/poi-dutyfree.jpg',
+  '/images/places/poi-wc.jpg',
+  '/images/places/poi-shuttle.jpg'
 ];
 
 self.addEventListener('install', (event) => {

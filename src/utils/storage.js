@@ -71,6 +71,77 @@ export function mergeWithDefault(parsed) {
     },
     currencyRates: { ...defaultConfig.currencyRates, ...(parsed.currencyRates || {}) },
     returnPortCard: { ...defaultConfig.returnPortCard, ...(parsed.returnPortCard || {}) },
+    sosDestination: {
+      ...defaultConfig.sosDestination,
+      ...(parsed.sosDestination || {}),
+      name: {
+        ...(defaultConfig.sosDestination?.name || {}),
+        ...(parsed.sosDestination?.name || {}),
+      },
+      instructions: {
+        ...(defaultConfig.sosDestination?.instructions || {}),
+        ...(parsed.sosDestination?.instructions || {}),
+      },
+    },
+    mapPois: (() => {
+      if (!Array.isArray(parsed.mapPois)) return defaultConfig.mapPois;
+      const defaultById = new Map((defaultConfig.mapPois || []).map((p) => [p.id, p]));
+      const defaultByCat = new Map((defaultConfig.mapPois || []).map((p) => [p.category, p]));
+      return parsed.mapPois.map((poi) => {
+        const fallback = defaultById.get(poi.id) || defaultByCat.get(poi.category) || {};
+        return {
+          ...fallback,
+          ...poi,
+          icon: poi.icon || fallback.icon || 'MapPin',
+          iconImageUrl: poi.iconImageUrl !== undefined ? poi.iconImageUrl : (fallback.iconImageUrl || ''),
+          photoUrl: poi.photoUrl !== undefined ? poi.photoUrl : (fallback.photoUrl || ''),
+        };
+      });
+    })(),
+    itineraries: (() => {
+      if (!Array.isArray(parsed.itineraries)) return defaultConfig.itineraries;
+      return parsed.itineraries.map((it, itIdx) => {
+        const defIt =
+          (defaultConfig.itineraries || []).find((d) => d.id === it.id || d.duration === it.duration) ||
+          defaultConfig.itineraries?.[itIdx] ||
+          {};
+        const stops = Array.isArray(it.stops)
+          ? it.stops.map((stop, sIdx) => {
+              const defStop =
+                (defIt.stops || []).find((ds) => ds.id && stop.id && ds.id === stop.id) ||
+                defIt.stops?.[sIdx] ||
+                {};
+              return {
+                ...defStop,
+                ...stop,
+                id: stop.id || defStop.id || `stop_${it.duration || itIdx}_${sIdx}`,
+                address: stop.address !== undefined ? stop.address : (defStop.address || ''),
+                distanceFromPort:
+                  stop.distanceFromPort !== undefined
+                    ? stop.distanceFromPort
+                    : (defStop.distanceFromPort || ''),
+                lat: stop.lat !== undefined ? stop.lat : defStop.lat,
+                lng: stop.lng !== undefined ? stop.lng : defStop.lng,
+                mapUrl: stop.mapUrl !== undefined ? stop.mapUrl : (defStop.mapUrl || ''),
+                images: Array.isArray(stop.images)
+                  ? stop.images
+                  : Array.isArray(defStop.images)
+                  ? defStop.images
+                  : [],
+                summary:
+                  stop.summary && typeof stop.summary === 'object'
+                    ? { ...(defStop.summary || {}), ...stop.summary }
+                    : defStop.summary || stop.desc || {},
+              };
+            })
+          : defIt.stops || [];
+        return {
+          ...defIt,
+          ...it,
+          stops,
+        };
+      });
+    })(),
     adminAuth: {
       ...defaultConfig.adminAuth,
       ...(parsed.adminAuth || {}),

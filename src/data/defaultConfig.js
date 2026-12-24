@@ -117,12 +117,14 @@ export const defaultConfig = {
     }
   ],
 
-  // 3. Interactive Terminal POIs (Relative % coordinates)
+  // 3. Interactive Terminal POIs (Relative % coordinates + customizable icon & real photo)
   mapPois: [
     {
       id: "poi-1",
       category: "currency",
       icon: "BadgeDollarSign",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-currency.jpg",
       x: 43,
       y: 38,
       name: {
@@ -142,6 +144,8 @@ export const defaultConfig = {
       id: "poi-2",
       category: "sim",
       icon: "Smartphone",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-sim.jpg",
       x: 52,
       y: 38,
       name: {
@@ -161,6 +165,8 @@ export const defaultConfig = {
       id: "poi-3",
       category: "medical",
       icon: "HeartPulse",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-medical.jpg",
       x: 72,
       y: 38,
       name: {
@@ -180,6 +186,8 @@ export const defaultConfig = {
       id: "poi-4",
       category: "dutyfree",
       icon: "ShoppingBag",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-dutyfree.jpg",
       x: 51,
       y: 60,
       name: {
@@ -199,6 +207,8 @@ export const defaultConfig = {
       id: "poi-5",
       category: "wc",
       icon: "Sparkles",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-wc.jpg",
       x: 73,
       y: 60,
       name: {
@@ -218,6 +228,8 @@ export const defaultConfig = {
       id: "poi-6",
       category: "shuttle",
       icon: "Bus",
+      iconImageUrl: "",
+      photoUrl: "/images/places/poi-shuttle.jpg",
       x: 48,
       y: 84,
       name: {
@@ -235,7 +247,7 @@ export const defaultConfig = {
     }
   ],
 
-  // 4. Discovery Itineraries (4h, 6h, 8h)
+  // 4. Discovery Itineraries (4h, 6h, 8h) with exact addresses, map coordinates, photo galleries & summaries
   itineraries: [
     {
       id: "itinerary-4h",
@@ -254,6 +266,7 @@ export const defaultConfig = {
       },
       stops: [
         {
+          id: "stop-bai-dai",
           name: {
             vi: "Bãi Dài Cam Ranh",
             en: "Bai Dai Beach Cam Ranh",
@@ -261,14 +274,30 @@ export const defaultConfig = {
             kr: "깜라인 바이 다이 해변"
           },
           time: "1.5h",
+          distanceFromPort: "~26 km",
+          address: "Đại lộ Nguyễn Tất Thành, Bãi Dài, Xã Cam Hải Đông, Huyện Cam Lâm, Khánh Hòa",
+          lat: 12.0628,
+          lng: 109.1932,
+          mapUrl: "",
+          images: [
+            "/images/places/bai-dai-beach.jpg",
+            "/images/places/poi-shuttle.jpg"
+          ],
           desc: {
             vi: "Bãi biển cát trắng hoang sơ, thưởng thức dừa xiêm tươi mát ngắm vịnh.",
             en: "Pristine white sandy coast, relax with fresh coconut water.",
             zh: "原生态的细腻白沙滩，品尝新鲜椰青，享受海湾美景。",
             kr: "깨끗한 백사장과 신선한 코코넛 워터로 즐기는 여유."
+          },
+          summary: {
+            vi: "Bãi Dài là một trong những bãi biển đẹp và êm dịu nhất Khánh Hòa với bờ cát trắng mịn trải dài hơn 10km, làn nước xanh ngọc trong vắt và sóng nhẹ. Du khách có thể tắm biển, dạo bộ chụp ảnh, thưởng thức hải sản tươi sống và dừa xiêm tại các quán ven biển chỉ cách cảng khoảng 30–35 phút đi taxi.",
+            en: "Bai Dai is one of Khanh Hoa's cleanest and calmest beaches, stretching over 10 km with powdery white sand and crystal-clear turquoise water. Just 30–35 minutes by taxi from the port, it is ideal for swimming, beachfront photos, fresh coconut water, and casual coastal seafood.",
+            zh: "白戴海滩是庆和省最洁净平缓的海滩之一，绵延十余公里的细腻白沙配以清澈碧绿的海水。距港口车程约30–35分钟，非常适合戏水漫步、海边打卡、品尝新鲜椰青与当地海鲜。",
+            kr: "바이 다이 해변은 10km 이상 펼쳐진 고운 백사장과 맑은 에메랄드빛 바다를 자랑하는 카인호아 대표 해변입니다. 항구에서 택시로 약 30~35분 거리에 있어 수영, 해변 산책, 신선한 코코넛 및 해산물을 여유롭게 즐기기에 좋습니다."
           }
         },
         {
+          id: "stop-tu-van",
           name: {
             vi: "Chùa Từ Vân (Chùa Ốc)",
             en: "Tu Van Pagoda (Seashell Temple)",
@@ -276,11 +305,26 @@ export const defaultConfig = {
             kr: "뜨반 조개 사원"
           },
           time: "1.0h",
+          distanceFromPort: "~16 km",
+          address: "388 Đường 3 Tháng 4, Phường Cam Linh, TP. Cam Ranh, Khánh Hòa",
+          lat: 11.9082,
+          lng: 109.1462,
+          mapUrl: "",
+          images: [
+            "/images/places/tu-van-pagoda.jpg",
+            "/images/places/bai-dai-beach.jpg"
+          ],
           desc: {
             vi: "Tháp Bảo Tích và đường hầm 18 tầng địa ngục dựng thủ công từ hàng triệu vỏ ốc, san hô.",
             en: "Tower built entirely of intricate seashells and coral reefs.",
             zh: "由数百万枚贝壳和天然珊瑚纯手工筑成的神奇宝积塔。",
             kr: "수백만 개의 조개껍질과 산호로만 손수 쌓아 올린 보적탑."
+          },
+          summary: {
+            vi: "Xây dựng từ năm 1968 tại trung tâm TP. Cam Ranh, Chùa Từ Vân nổi tiếng độc nhất Việt Nam với Tháp Bảo Tích cao 39m kết ghép hoàn toàn bằng vỏ ốc, vỏ sò và đá san hô tự nhiên. Du khách nên mặc trang phục lịch sự khi vào khuôn viên chùa; thời gian di chuyển từ cảng khoảng 25 phút.",
+            en: "Founded in 1968 in Cam Ranh City, Tu Van Pagoda is uniquely famed across Vietnam for its 39-meter Bao Tich Tower handcrafted entirely from natural seashells and coral stones, alongside a whimsical coral dragon tunnel. Modest attire is recommended; about 25 minutes from the port.",
+            zh: "始建于1968年，位于金兰市中心，慈云寺以高39米、完全由天然海螺壳与珊瑚石手工拼砌而成的宝积塔闻名全越，院内还设有奇特的珊瑚龙隧道。入寺请着装得体，距港口约25分钟车程。",
+            kr: "1968년 깜라인 시내에 세워진 뜨반 사원은 천연 조개껍질과 산호석으로만 정교하게 쌓아 올린 39m 높이의 보적탑으로 베트남 전역에 유명합니다. 사원 방문 시 단정한 복장을 권장하며 항구에서 약 25분 거리입니다."
           }
         }
       ]
@@ -291,7 +335,7 @@ export const defaultConfig = {
       title: {
         vi: "6 Giờ: Di Sản Nha Trang (Tháp Bà Ponagar & Chợ Đầm)",
         en: "6 Hours: Nha Trang Heritage (Ponagar Cham Towers & Dam Market)",
-        zh: "6小时：芽庄古韵风情（占婆塔与婆那加市场）",
+        zh: "6小时：芽庄古韵风情（占婆塔与达姆市场）",
         kr: "6시간: 냐짱 문화 유적 (포나가르 참탑 & 담 재래시장)"
       },
       safeReturnNotice: {
@@ -302,6 +346,7 @@ export const defaultConfig = {
       },
       stops: [
         {
+          id: "stop-ponagar",
           name: {
             vi: "Quần thể Tháp Bà Ponagar",
             en: "Ponagar Cham Towers",
@@ -309,14 +354,30 @@ export const defaultConfig = {
             kr: "포나가르 참탑 사원"
           },
           time: "1.5h",
+          distanceFromPort: "~48 km",
+          address: "61 Đường Hai Tháng Tư, Phường Vĩnh Phước, TP. Nha Trang, Khánh Hòa",
+          lat: 12.2654,
+          lng: 109.1954,
+          mapUrl: "",
+          images: [
+            "/images/places/ponagar-towers.jpg",
+            "/images/places/long-son-buddha.jpg"
+          ],
           desc: {
             vi: "Kiến trúc Vương quốc Champa cổ kính trên đồi Cù Lao nhìn ra dòng sông Cái.",
             en: "Ancient 8th-century Hindu Champa sanctuary on Cu Lao hill.",
             zh: "建于8世纪的古印度教占婆王国神庙，鸟瞰美丽丐河。",
             kr: "8세기 참파 왕국의 힌두교 유적지로 강 하구를 내려다보는 전망."
+          },
+          summary: {
+            vi: "Quần thể đền tháp gạch nung Champa có niên đại từ thế kỷ VIII–XIII, tọa lạc trên đồi Cù Lao bên cửa sông Cái Nha Trang. Đây là biểu tượng văn hóa – kiến trúc cổ đặc sắc nhất vùng duyên hải Nam Trung Bộ, nơi du khách có thể chiêm ngưỡng nghệ thuật điêu khắc cổ và toàn cảnh bến thuyền sông Cái.",
+            en: "Dating from the 8th to 13th centuries, this terracotta-brick Champa temple complex sits atop Cu Lao Hill overlooking the Cai River estuary. It is Nha Trang's most iconic heritage landmark, offering exquisite ancient stone carvings, traditional Cham dance performances, and sweeping harbor views.",
+            zh: "建于公元8至13世纪的红砖占婆神庙建筑群，矗立在芽庄丐河入海口的古劳山丘上。这里是越南中南部最具代表性的历史古迹，可近距离欣赏古占婆雕刻艺术并俯瞰渔船点点的河湾全景。",
+            kr: "8~13세기에 세워진 참파 왕국의 붉은 벽돌 사원 유적지로, 냐짱 까이강 하구가 내려다보이는 언덕 위에 자리하고 있습니다. 정교한 고대 석조 조각과 전통 무용 공연, 아름다운 강변 풍경을 함께 감상할 수 있습니다."
           }
         },
         {
+          id: "stop-dam-market",
           name: {
             vi: "Chợ Đầm & Thưởng thức Nem nướng Ninh Hòa",
             en: "Dam Market & Ninh Hoa Grilled Pork Skewers",
@@ -324,11 +385,26 @@ export const defaultConfig = {
             kr: "담 원형 시장 & 닌호아식 넴느엉 맛보기"
           },
           time: "1.5h",
+          distanceFromPort: "~47 km",
+          address: "Bến Chợ, Phường Vạn Thạnh, TP. Nha Trang, Khánh Hòa",
+          lat: 12.2564,
+          lng: 109.1924,
+          mapUrl: "",
+          images: [
+            "/images/places/dam-market.jpg",
+            "/images/places/poi-dutyfree.jpg"
+          ],
           desc: {
             vi: "Khu chợ tròn biểu tượng của Nha Trang, mua quà lưu niệm và nếm nem nướng truyền thống.",
             en: "Iconic lotus-shaped market for souvenirs, crafts and street food.",
             zh: "芽庄标志性的圆形集市，选购手工艺品并品尝正宗越南小吃。",
             kr: "냐짱의 랜드마크 시장에서 기념품 쇼핑과 로컬 푸드 체험."
+          },
+          summary: {
+            vi: "Chợ Đầm là khu chợ truyền thống lớn nhất trung tâm Nha Trang với kiến trúc hình hoa sen độc đáo. Nơi đây tập trung đầy đủ đặc sản Khánh Hòa (mực rim, yến sào, cà phê, hạt điều, đồ thủ công mỹ nghệ) cùng nhiều quán nem nướng Ninh Hòa và bún cá Nha Trang trứ danh. Nên chuẩn bị tiền mặt VND mệnh giá nhỏ.",
+            en: "Dam Market is Nha Trang's largest traditional trading hub, renowned for its lotus-shaped architecture. Browse dried seafood, Vietnamese coffee, cashews, and handicrafts, and taste authentic Ninh Hoa grilled pork rolls nearby. Carrying small VND bills is recommended for smoother shopping.",
+            zh: "达姆市场是芽庄市中心规模最大的传统集市，以莲花造型屋顶著称。这里汇聚了鱿鱼干、咖啡、腰果、沉香手工艺品等本地特产，周边还有正宗宁和烤肉卷与芽庄鱼粉。建议携带小面额越南盾现金。",
+            kr: "담 시장은 연꽃 모양의 건축물로 유명한 냐짱 최대 재래시장입니다. 베트남 커피, 캐슈넛, 건어물, 수공예 기념품 쇼핑은 물론 인근에서 냐짱 명물 넴느엉과 어묵 국수를 맛볼 수 있습니다. 소액의 VND 현금을 준비하면 편리합니다."
           }
         }
       ]
@@ -350,6 +426,7 @@ export const defaultConfig = {
       },
       stops: [
         {
+          id: "stop-i-resort",
           name: {
             vi: "Khu Tắm Bùn Khoáng I-Resort Nha Trang",
             en: "I-Resort Mineral Springs & Mud Bath",
@@ -357,14 +434,30 @@ export const defaultConfig = {
             kr: "I-Resort 천연 머드 온천 리조트"
           },
           time: "2.5h",
+          distanceFromPort: "~52 km",
+          address: "Tổ 19, Thôn Xuân Ngọc, Xã Vĩnh Ngọc, TP. Nha Trang, Khánh Hòa",
+          lat: 12.2757,
+          lng: 109.1667,
+          mapUrl: "",
+          images: [
+            "/images/places/i-resort-mud.jpg",
+            "/images/places/bai-dai-beach.jpg"
+          ],
           desc: {
             vi: "Thư giãn ngâm bùn khoáng nóng tự nhiên giúp tái tạo năng lượng sau chuỗi ngày đi biển.",
             en: "Rejuvenate in natural therapeutic warm mineral mud pools.",
             zh: "在群山环抱的热带园林中体验温热天然矿泥浴，舒缓航海疲惫。",
             kr: "자연 속에서 즐기는 따뜻한 미네랄 머드 스파로 피로 회복."
+          },
+          summary: {
+            vi: "Nằm ẩn mình giữa thung lũng xanh yên tĩnh bên bờ sông Cái, I-Resort sở hữu hệ thống bồn đá ngâm bùn khoáng nóng tự nhiên, hồ nước khoáng nóng, thác nước massage và công viên nước khoáng. Có sẵn dịch vụ thuê đồ bơi, khăn tắm và tủ khóa an toàn cho hành khách tàu biển.",
+            en: "Nestled in a tranquil green valley along the Cai River, I-Resort offers warm therapeutic natural mineral mud baths in handcrafted stone pools, hot spring waterfalls, and hydrotherapy pools. Swimwear rental, towels, and secure lockers are available on site.",
+            zh: "坐落在丐河畔静谧山谷中的 I-Resort 度假区，拥有天然石砌热矿泥浴池、温泉瀑布与水疗按摩池，非常适合邮轮旅客放松身心。园区提供泳衣租赁、毛巾与安全储物柜服务。",
+            kr: "까이강변의 한적한 계곡에 자리한 I-Resort는 천연 미네랄 머드 스파, 온천 폭포, 수치료 풀을 갖춘 힐링 리조트입니다. 현장에서 수영복 대여, 타월 및 개인 라커를 편리하게 이용할 수 있습니다."
           }
         },
         {
+          id: "stop-long-son",
           name: {
             vi: "Chùa Long Sơn & Tượng Kim Thân Phật Tổ",
             en: "Long Son Pagoda & White Giant Buddha",
@@ -372,11 +465,26 @@ export const defaultConfig = {
             kr: "롱선사 & 거대 백불상"
           },
           time: "1.0h",
+          distanceFromPort: "~46 km",
+          address: "22 Đường 23 Tháng 10, Phường Phương Sơn, TP. Nha Trang, Khánh Hòa",
+          lat: 12.2508,
+          lng: 109.1806,
+          mapUrl: "",
+          images: [
+            "/images/places/long-son-buddha.jpg",
+            "/images/places/ponagar-towers.jpg"
+          ],
           desc: {
             vi: "Ngôi chùa cổ kính hơn 100 năm tuổi với pho tượng Phật trắng khổng lồ nhìn ra toàn cảnh Nha Trang.",
             en: "Century-old Buddhist pagoda with a panoramic view of Nha Trang city.",
             zh: "拥有百年历史的禅寺，登上山顶眺望整个海滨城市的壮阔全景。",
             kr: "100년 역사의 고찰로 정상에서 냐짱 시내 전경을 한눈에 감상."
+          },
+          summary: {
+            vi: "Được xây dựng từ cuối thế kỷ XIX dưới chân đồi Trại Thủy, Chùa Long Sơn nổi bật với pho tượng Kim Thân Phật Tổ màu trắng cao 24m tọa thiền trên đài sen đỉnh đồi (leo 193 bậc đá). Từ đỉnh đồi, du khách có thể thu trọn vào tầm mắt toàn cảnh thành phố biển và vịnh Nha Trang.",
+            en: "Built in the late 19th century at the foot of Trai Thuy Hill, Long Son Pagoda is crowned by a 24-meter-tall white seated Buddha statue atop a lotus pedestal (193 stone steps). The hilltop terrace rewards visitors with breathtaking panoramic views over Nha Trang city and bay.",
+            zh: "始建于19世纪末的隆山寺坐落于翠水山脚，沿193级石阶登上山顶即可瞻仰高24米的白色莲座大佛，并俯瞰芽庄市区与海湾的壮丽全景。",
+            kr: "19세기 말에 건립된 롱선사는 193개의 돌계단을 오르면 만날 수 있는 높이 24m의 거대 백불상으로 유명합니다. 정상 전망대에서는 냐짱 시내와 바다를 한눈에 조망할 수 있습니다."
           }
         }
       ]
@@ -474,6 +582,28 @@ export const defaultConfig = {
     driverNotice: "Tài xế taxi lưu ý: Đi vào khu Quân cảng Cam Ranh, hướng Cảng Quốc tế",
     contactPhone: "+84 258 3858 888",
     securityPhone: "+84 912 345 678"
+  },
+
+  // 7a. Admin-Configured SOS Guided Map Destination
+  sosDestination: {
+    enabled: true,
+    name: {
+      vi: "Điểm Tập Kết & Trực Ban An Ninh Cảng (Cổng Kiểm Soát Số 2)",
+      en: "Port Security Assembly & Assistance Point (Security Gate 2)",
+      zh: "港口安全应急集合与援助点（2号安检门）",
+      kr: "항구 보안 긴급 집결 및 지원소 (제2검문소)"
+    },
+    address: "Thôn Bình Lập, Xã Cam Lập, TP. Cam Ranh, Tỉnh Khánh Hòa",
+    lat: 11.8328,
+    lng: 109.2054,
+    mapUrl: "",
+    photoUrl: "/images/places/poi-shuttle.jpg",
+    instructions: {
+      vi: "Khi cần hỗ trợ khẩn cấp hoặc quay lại điểm tập kết an toàn của Cảng, vui lòng bấm \"Mở bản đồ dẫn đường\" bên dưới để đi theo chỉ dẫn GPS trực tiếp về Cổng Kiểm Soát Số 2 / Trực ban An ninh Cảng (có nhân viên trực 24/7).",
+      en: "If you need emergency assistance or need to reach the Port's designated safe assembly point, tap \"Open Directions\" below for live GPS routing to Security Gate 2 / Port Security Duty Desk (staffed 24/7).",
+      zh: "如遇紧急情况或需前往港口指定安全集合点，请点击下方“打开地图导航”按钮，按实时 GPS 路线前往2号安检门/港口安全值班室（24小时值守）。",
+      kr: "긴급 지원이 필요하거나 항구 지정 안전 집결지로 이동해야 할 경우, 아래 \"길찾기 열기\" 버튼을 눌러 제2검문소(24시간 항구 보안 종합상황실)로 바로 안내받으세요."
+    }
   },
 
   emergencyContacts: [
@@ -1256,6 +1386,102 @@ export const defaultConfig = {
       en: "I'm currently answering from Port Knowledge (offline / local mode). You can ask me about: All Aboard time, free Wi-Fi password, Shuttle bus, Taxi fares, Terminal Map facilities, 4h/6h/8h itineraries, currency exchange, or 24/7 SOS hotlines!",
       zh: "当前正在使用港口本地知识库为您解答（离线/本地模式）。您可以咨询：登船截止时间、免费 Wi-Fi 密码、穿梭巴士、出租车价格、航站楼设施、4/6/8小时行程、汇率换算或24小时紧急热线！",
       kr: "현재 항만 자체 지식(오프라인/로컬 모드)으로 답변 중입니다. 승선 마감 시간, 무료 Wi-Fi 비밀번호, 셔틀버스, 택시 요금, 터미널 시설, 4/6/8시간 추천 일정, 환율 또는 24시간 SOS 연락처에 대해 질문해 보세요!"
+    },
+    poiRealPhotoLabel: {
+      vi: "Hình ảnh thực tế tại Cảng",
+      en: "Actual Location Photo",
+      zh: "港口实景照片",
+      kr: "현장 실제 사진"
+    },
+    poiZoomPhoto: {
+      vi: "Chạm để phóng to ảnh",
+      en: "Tap to zoom photo",
+      zh: "点击放大照片",
+      kr: "눌러서 사진 확대"
+    },
+    itineraryRouteMapTitle: {
+      vi: "Bản đồ hướng dẫn tuyến tham quan",
+      en: "Guided Route Map",
+      zh: "行程路线导览地图",
+      kr: "추천 일정 경로 안내 지도"
+    },
+    itineraryOpenFullRoute: {
+      vi: "Mở toàn bộ lộ trình trên Google Maps",
+      en: "Open Full Route in Google Maps",
+      zh: "在谷歌地图打开完整路线",
+      kr: "구글 지도에서 전체 경로 열기"
+    },
+    itineraryTapStopHint: {
+      vi: "Bấm vào từng địa điểm để xem ảnh & tóm tắt",
+      en: "Tap any stop for photos & overview",
+      zh: "点击各景点查看照片与简介",
+      kr: "각 장소를 눌러 사진과 상세 안내 보기"
+    },
+    itineraryAddressLabel: {
+      vi: "Địa chỉ cụ thể",
+      en: "Exact Address",
+      zh: "具体地址",
+      kr: "상세 주소"
+    },
+    itineraryCopyAddress: {
+      vi: "Chép địa chỉ",
+      en: "Copy Address",
+      zh: "复制地址",
+      kr: "주소 복사"
+    },
+    itineraryCopiedAddress: {
+      vi: "Đã chép!",
+      en: "Copied!",
+      zh: "已复制！",
+      kr: "복사됨!"
+    },
+    itineraryDirectionsBtn: {
+      vi: "Chỉ đường Google Maps",
+      en: "Google Maps Directions",
+      zh: "谷歌地图导航",
+      kr: "구글 지도 길찾기"
+    },
+    itineraryOverviewTitle: {
+      vi: "Tóm tắt sơ lược địa điểm",
+      en: "Place Overview",
+      zh: "景点简介",
+      kr: "장소 요약 안내"
+    },
+    itineraryGalleryTitle: {
+      vi: "Hình ảnh thực tế",
+      en: "Photo Gallery",
+      zh: "实景图片",
+      kr: "현장 사진"
+    },
+    itineraryViewDetails: {
+      vi: "Xem ảnh & chi tiết",
+      en: "Photos & Details",
+      zh: "查看照片与详情",
+      kr: "사진·상세 보기"
+    },
+    sosGuidedMapTitle: {
+      vi: "BẢN ĐỒ HƯỚNG DẪN ĐẾN ĐIỂM HỖ TRỢ SOS",
+      en: "GUIDED MAP TO SOS SAFE POINT",
+      zh: "紧急援助指定地点地图导航",
+      kr: "지정 SOS 안전 구역 길찾기 지도"
+    },
+    sosGuidedMapBadge: {
+      vi: "ĐIỂM QUY ĐỊNH",
+      en: "DESIGNATED POINT",
+      zh: "指定地点",
+      kr: "관리자 지정"
+    },
+    sosOpenDirectionsBtn: {
+      vi: "Mở Bản Đồ Dẫn Đường Ngay",
+      en: "Open Live Directions Now",
+      zh: "立即打开地图导航",
+      kr: "지금 바로 길찾기 열기"
+    },
+    sosRouteInstructionsLabel: {
+      vi: "Hướng dẫn di chuyển",
+      en: "Route Guidance",
+      zh: "前往指引",
+      kr: "이동 안내"
     }
   }
 };

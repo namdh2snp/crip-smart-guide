@@ -180,10 +180,18 @@ npm run preview
   - Loại bỏ toàn bộ chuỗi tiếng Việt hardcode trên giao diện hành khách (`PassengerPage`, `ShipStatusCard`, `WifiBanner`, `LogisticsFlow`, `TerminalMap`, `ItineraryList`, `PhraseCards`, `CurrencyCalc`, `FeedbackForm`, `SafetySosPanel`, `EmergencyModal`, `BottomBar`, `PassengerTabs`).
   - Bổ sung tiện ích `src/utils/i18n.js` (`pickLocalized`, `localizeBerth`, `localizeTaxiCompany`, `localizeTaxiFare`, `formatDurationLabel`), mở rộng từ điển 4 ngôn ngữ trong `defaultConfig.js`, nâng cấp gộp sâu `dictionary` trong `storage.js` và định dạng tiền tệ theo ngôn ngữ trong `currency.js`.
   - Nâng cấp biểu mẫu nhập đủ 4 ngôn ngữ tại `/admin` (`Tab1Ship`, `Tab2Logistics`, `Tab3MapPoi`, `Tab4Itinerary`, `Tab6Emergency`) và nâng phiên bản cache Service Worker (`public/sw.js` → `crip-smart-guide-v2`).
-- **Tích hợp Chatbot Trợ lý AI Hành khách trên Tab 1 & Tab 9 Huấn luyện AI trong `/admin`**:
+- **Tích hợp Chatbot Trợ lý AI Hành khách trên Tab 1 & Tab 9 Huấn luyện AI trong `/admin` (`9a571cc`)**:
   - Tạo Vercel Serverless Function `api/chat.js` kết nối **Google Gemini API (`gemini-2.5-flash`) + Google Search Grounding** (trả lời tự động theo thông tin mới nhất trên mạng kèm trích dẫn nguồn, ưu tiên dữ liệu chính thức Cảng & Kho tri thức Admin huấn luyện), cập nhật `vercel.json` loại trừ `/api/` khỏi SPA rewrite và `public/sw.js` (`v3`) bỏ qua cache `/api/`.
   - Xây dựng bộ máy lai `src/utils/chatbot.js` hỗ trợ tự động fallback ngoại tuyến/cục bộ theo Kho tri thức Admin + dữ liệu CMS trực tiếp (tàu, All Aboard, Wi-Fi, Shuttle, Taxi, bản đồ, lịch trình, tỷ giá, SOS).
   - Xây dựng thẻ Chatbot gọn mở rộng mượt `src/components/passenger/PortAiChatbot.jsx` ngay dưới `WifiBanner` trong Tab 1 (câu hỏi gợi ý 1 chạm, gắn huy hiệu nguồn trả lời, 100% đa ngôn ngữ `VI/EN/ZH/KR`).
   - Xây dựng **Tab 9 (`src/components/admin/Tab9Chatbot.jsx`)** trong `/admin`: bật/tắt Chatbot & tra cứu Google Search, chỉnh System Prompt, tên/lời chào 4 ngôn ngữ, CRUD câu hỏi gợi ý, CRUD Kho tri thức Q&A huấn luyện (từ khóa + câu hỏi + câu trả lời 4 ngôn ngữ) và khung kiểm thử trực tiếp.
+
+### 2026-12-24
+- **Nâng cấp Sơ đồ POI (Icon tùy chỉnh & Ảnh thực tế), Lịch trình (Bản đồ, Địa chỉ, Bộ ảnh & Tóm tắt) và Bản đồ dẫn đường SOS**:
+  - **Sơ đồ nhà ga (`TerminalMap.jsx`, `Tab3MapPoi.jsx`, `src/utils/poiIcons.js`)**: Bổ sung bộ chọn trực quan 18 icon + tùy chọn tải/dán ảnh icon riêng hiển thị ngay trên bản đồ; khi chạm vào icon hiển thị **hình ảnh thực tế của địa điểm** kèm chế độ phóng to toàn màn hình.
+  - **Lịch trình gợi ý (`ItineraryList.jsx`, `Tab4Itinerary.jsx`, `src/utils/maps.js`)**: Tích hợp **bản đồ hướng dẫn tuyến tham quan** & nút mở toàn bộ lộ trình Google Maps, hiển thị **địa chỉ cụ thể** & khoảng cách từ cảng cho từng điểm dừng; bấm chọn địa điểm mở hộp chi tiết gồm **thư viện nhiều hình ảnh**, **tóm tắt sơ lược 4 ngôn ngữ**, bản đồ vị trí và nút sao chép địa chỉ / chỉ đường 1 chạm.
+  - **Bản đồ dẫn đường SOS (`SafetySosPanel.jsx`, `EmergencyModal.jsx`, `Tab6Emergency.jsx`)**: Bổ sung cấu hình `sosDestination` trong Admin Tab 6 (tên 4 ngôn ngữ, địa chỉ, tọa độ GPS + nút lấy GPS hiện tại, ảnh thực tế, hướng dẫn di chuyển, xem trước bản đồ) hiển thị bản đồ hướng dẫn trực tiếp & nút dẫn đường 1 chạm trên Tab SOS và Modal khẩn cấp.
+  - Bổ sung bộ 12 ảnh địa điểm ngoại tuyến trong `public/images/places/`, hỗ trợ nén ảnh tải lên qua `src/utils/imageUpload.js`, gộp tương thích ngược dữ liệu Supabase trong `storage.js` và nâng cache PWA `public/sw.js` lên `v4`.
+
 
 

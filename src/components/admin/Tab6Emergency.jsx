@@ -1,26 +1,88 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
-import { Save, Check, Plus, Trash2 } from 'lucide-react';
+import { buildGoogleMapsEmbedUrl } from '../../utils/maps';
+import { compressImageToDataUrl } from '../../utils/imageUpload';
+import {
+  Save,
+  Check,
+  Plus,
+  Trash2,
+  Navigation,
+  Crosshair,
+  Upload,
+  Loader2,
+} from 'lucide-react';
 
 const clone = (val, fallback) => JSON.parse(JSON.stringify(val ?? fallback));
+
+const LANGS = [
+  { code: 'vi', label: '🇻🇳 Tiếng Việt (VI)' },
+  { code: 'en', label: '🇬🇧 English (EN)' },
+  { code: 'zh', label: '🇨🇳 中文 (ZH)' },
+  { code: 'kr', label: '🇰🇷 한국어 (KR)' },
+];
 
 export default function Tab6Emergency() {
   const { config, updateConfig } = useConfig();
   const [returnCard, setReturnCard] = useState(() => clone(config.returnPortCard, {}));
   const [contacts, setContacts] = useState(() => clone(config.emergencyContacts, []));
+  const [sosDest, setSosDest] = useState(() => clone(config.sosDestination, {}));
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const photoInputRef = useRef(null);
 
   useEffect(() => {
     setReturnCard(clone(config.returnPortCard, {}));
     setContacts(clone(config.emergencyContacts, []));
+    setSosDest(clone(config.sosDestination, {}));
   }, [config]);
+
+  const handleCaptureGps = () => {
+    if (!('geolocation' in navigator)) return;
+    setGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setSosDest((prev) => ({
+          ...prev,
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        }));
+        setGpsBusy(false);
+      },
+      () => {
+        setGpsBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleUploadSosPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoBusy(true);
+    try {
+      const compressed = await compressImageToDataUrl(file, {
+        maxWidth: 800,
+        maxHeight: 540,
+        quality: 0.76,
+      });
+      setSosDest((prev) => ({ ...prev, photoUrl: compressed.dataUrl }));
+    } catch (err) {
+      console.error('Failed to compress SOS destination photo:', err);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
     await updateConfig({
       ...config,
       returnPortCard: returnCard,
-      emergencyContacts: contacts
+      emergencyContacts: contacts,
+      sosDestination: sosDest,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -28,15 +90,17 @@ export default function Tab6Emergency() {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* 1. Return Port Card Text */}
+      {/* 6.1 Return Port Card Text */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="font-black text-sm text-navy uppercase tracking-wider">
-          6.1 THÔNG TIN THẺ TOÀN MÀN HÌNH "ĐƯA TÔI VỀ CẢNG"
+          6.1 THÔNG TIN THẺ TOÀN MÀN HÌNH &quot;ĐƯA TÔI VỀ CẢNG&quot;
         </h3>
 
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Dòng chữ lớn hiển thị cho tài xế:</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Dòng chữ lớn hiển thị cho tài xế:
+            </label>
             <input
               type="text"
               value={returnCard.title || ''}
@@ -46,7 +110,9 @@ export default function Tab6Emergency() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Tên Cảng Tiếng Anh:</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Tên Cảng Tiếng Anh:
+            </label>
             <input
               type="text"
               value={returnCard.portNameEn || ''}
@@ -56,7 +122,9 @@ export default function Tab6Emergency() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Địa chỉ chi tiết của Cảng:</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Địa chỉ chi tiết của Cảng:
+            </label>
             <input
               type="text"
               value={returnCard.address || ''}
@@ -66,7 +134,9 @@ export default function Tab6Emergency() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-amber-700 mb-1">Lời nhắc dành riêng cho lái xe taxi:</label>
+            <label className="block text-xs font-bold text-amber-700 mb-1">
+              Lời nhắc dành riêng cho lái xe taxi:
+            </label>
             <input
               type="text"
               value={returnCard.driverNotice || ''}
@@ -77,7 +147,7 @@ export default function Tab6Emergency() {
         </div>
       </div>
 
-      {/* 2. Emergency Hotlines */}
+      {/* 6.2 Emergency Hotlines */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-black text-sm text-navy uppercase tracking-wider">
@@ -94,10 +164,10 @@ export default function Tab6Emergency() {
                     vi: 'Đơn vị hỗ trợ khẩn cấp mới (24/7)',
                     en: 'New 24/7 Emergency Contact',
                     zh: '24小时紧急联系电话',
-                    kr: '24시간 긴급 연락처'
+                    kr: '24시간 긴급 연락처',
                   },
-                  phone: '+84 258 000 000'
-                }
+                  phone: '+84 258 000 000',
+                },
               ])
             }
             className="bg-teal hover:bg-teal-dark text-white font-bold text-xs py-2 px-3 rounded-xl flex items-center space-x-1 shrink-0"
@@ -109,7 +179,10 @@ export default function Tab6Emergency() {
 
         <div className="space-y-3">
           {contacts.map((c, idx) => (
-            <div key={c.id || idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 relative pr-10">
+            <div
+              key={c.id || idx}
+              className="p-3 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 relative pr-10"
+            >
               {contacts.length > 1 && (
                 <button
                   type="button"
@@ -134,12 +207,7 @@ export default function Tab6Emergency() {
                 />
               </div>
 
-              {[
-                { code: 'vi', label: '🇻🇳 Đơn vị / Bộ phận trực (VI)' },
-                { code: 'en', label: '🇬🇧 Department / Role (EN)' },
-                { code: 'zh', label: '🇨🇳 部门 / 名称 (ZH)' },
-                { code: 'kr', label: '🇰🇷 담당 부서 (KR)' },
-              ].map(({ code, label }) => (
+              {LANGS.map(({ code, label }) => (
                 <div key={code}>
                   <label className="block text-[11px] font-bold text-slate-600">{label}:</label>
                   <input
@@ -149,7 +217,7 @@ export default function Tab6Emergency() {
                       const updated = [...contacts];
                       updated[idx] = {
                         ...updated[idx],
-                        role: { ...(updated[idx].role || {}), [code]: e.target.value }
+                        role: { ...(updated[idx].role || {}), [code]: e.target.value },
                       };
                       setContacts(updated);
                     }}
@@ -162,13 +230,208 @@ export default function Tab6Emergency() {
         </div>
       </div>
 
+      {/* 6.3 Admin-Configured SOS Guided Map Destination */}
+      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
+            <Navigation className="w-4 h-4 text-teal" />
+            <span>6.3 BẢN ĐỒ HƯỚNG DẪN ĐẾN ĐỊA ĐIỂM SOS DO QUẢN TRỊ QUY ĐỊNH</span>
+          </h3>
+
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sosDest.enabled !== false}
+              onChange={(e) => setSosDest({ ...sosDest, enabled: e.target.checked })}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal" />
+            <span className="ml-2 text-xs font-bold text-slate-700">
+              {sosDest.enabled !== false ? 'Đang hiển thị trên SOS' : 'Đang ẩn'}
+            </span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {LANGS.map(({ code, label }) => (
+            <div key={`sos-name-${code}`}>
+              <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                Tên địa điểm SOS quy định ({label}):
+              </label>
+              <input
+                type="text"
+                value={sosDest.name?.[code] || ''}
+                onChange={(e) =>
+                  setSosDest({
+                    ...sosDest,
+                    name: { ...(sosDest.name || {}), [code]: e.target.value },
+                  })
+                }
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-3">
+            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+              Địa chỉ cụ thể địa điểm SOS:
+            </label>
+            <input
+              type="text"
+              value={sosDest.address || ''}
+              onChange={(e) => setSosDest({ ...sosDest, address: e.target.value })}
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-navy"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+              Vĩ độ GPS (Latitude):
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={sosDest.lat ?? ''}
+              onChange={(e) =>
+                setSosDest({
+                  ...sosDest,
+                  lat: e.target.value === '' ? '' : Number(e.target.value),
+                })
+              }
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+              Kinh độ GPS (Longitude):
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={sosDest.lng ?? ''}
+              onChange={(e) =>
+                setSosDest({
+                  ...sosDest,
+                  lng: e.target.value === '' ? '' : Number(e.target.value),
+                })
+              }
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
+            />
+          </div>
+
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={handleCaptureGps}
+              disabled={gpsBusy}
+              className="w-full bg-teal/15 hover:bg-teal/25 text-navy border border-teal/40 font-extrabold text-xs py-2 px-3 rounded-xl flex items-center justify-center space-x-1.5"
+            >
+              {gpsBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin text-teal" />
+              ) : (
+                <Crosshair className="w-4 h-4 text-teal" />
+              )}
+              <span>Lấy GPS vị trí hiện tại</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+              Link Google Maps tùy chỉnh (tùy chọn — để trống tự dẫn theo GPS):
+            </label>
+            <input
+              type="text"
+              value={sosDest.mapUrl || ''}
+              onChange={(e) => setSosDest({ ...sosDest, mapUrl: e.target.value })}
+              placeholder="https://maps.google.com/..."
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+              Ảnh thực tế địa điểm tập kết (URL hoặc tải ảnh):
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={sosDest.photoUrl || ''}
+                onChange={(e) => setSosDest({ ...sosDest, photoUrl: e.target.value })}
+                placeholder="/images/places/poi-shuttle.jpg"
+                className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
+              />
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadSosPhoto}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={photoBusy}
+                className="bg-navy hover:bg-navy-light text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1 shrink-0"
+              >
+                <Upload className="w-3.5 h-3.5 text-teal-light" />
+                <span>{photoBusy ? '...' : 'Tải ảnh'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4-Language Route Instructions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {LANGS.map(({ code, label }) => (
+            <div key={`sos-inst-${code}`}>
+              <label className="block text-[11px] font-bold text-amber-800 mb-0.5">
+                Hướng dẫn di chuyển ({label}):
+              </label>
+              <textarea
+                rows="2"
+                value={sosDest.instructions?.[code] || ''}
+                onChange={(e) =>
+                  setSosDest({
+                    ...sosDest,
+                    instructions: { ...(sosDest.instructions || {}), [code]: e.target.value },
+                  })
+                }
+                className="w-full bg-amber-50/70 border border-amber-300 rounded-xl p-2.5 text-xs text-slate-800"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Live Map Preview */}
+        <div className="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+          <iframe
+            title="SOS Destination Preview"
+            src={buildGoogleMapsEmbedUrl({
+              lat: sosDest.lat,
+              lng: sosDest.lng,
+              address: sosDest.address,
+              label: sosDest.name?.vi,
+              zoom: 15,
+            })}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="w-full h-full border-0"
+          />
+        </div>
+      </div>
+
       <div className="flex justify-end">
         <button
           type="submit"
           className="bg-navy hover:bg-navy-light text-white font-black py-3 px-6 rounded-2xl text-xs uppercase shadow-lg flex items-center space-x-2 transition-all"
         >
           {saved ? <Check className="w-4 h-4 text-teal" /> : <Save className="w-4 h-4 text-teal" />}
-          <span>{saved ? 'ĐÃ LƯU THÀNH CÔNG!' : 'LƯU DANH BẠ SOS & HỒI CẢNG'}</span>
+          <span>{saved ? 'ĐÃ LƯU DANH BẠ & BẢN ĐỒ SOS!' : 'LƯU DANH BẠ SOS & BẢN ĐỒ HỒI CẢNG'}</span>
         </button>
       </div>
     </form>

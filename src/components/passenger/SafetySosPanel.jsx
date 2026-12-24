@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { submitSafetyReport } from '../../utils/storage';
+import { pickLocalized } from '../../utils/i18n';
+import { buildGoogleMapsEmbedUrl, buildDirectionsUrl } from '../../utils/maps';
 import {
   ShieldAlert,
   Phone,
@@ -497,6 +499,99 @@ export default function SafetySosPanel({ onOpenEmergency }) {
           )}
         </div>
       </div>
+
+      {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION */}
+      {config.sosDestination?.enabled !== false && (
+        <div className="bg-white rounded-3xl overflow-hidden shadow-sm border-2 border-teal/40">
+          <div className="bg-navy text-white px-5 py-3.5 flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-2 min-w-0">
+              <Navigation className="w-5 h-5 text-teal-light shrink-0" />
+              <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider truncate">
+                {t('sosGuidedMapTitle', currentLang)}
+              </h2>
+            </div>
+            <span className="text-[10px] font-black uppercase bg-teal/25 text-teal-light border border-teal/40 px-2.5 py-1 rounded-full shrink-0">
+              {t('sosGuidedMapBadge', currentLang)}
+            </span>
+          </div>
+
+          <div className="p-4 space-y-3">
+            {/* Destination Name & Exact Address */}
+            <div className="flex items-start space-x-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0 mt-0.5">
+                <MapPin className="w-5 h-5 text-sos" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-extrabold text-sm text-navy leading-snug">
+                  {pickLocalized(config.sosDestination?.name, currentLang)}
+                </h3>
+                {config.sosDestination?.address && (
+                  <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
+                    {config.sosDestination.address}
+                  </p>
+                )}
+                {config.sosDestination?.lat && config.sosDestination?.lng && (
+                  <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                    GPS: {config.sosDestination.lat}, {config.sosDestination.lng}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Optional Real Photo of Designated Safe Point */}
+            {config.sosDestination?.photoUrl && (
+              <div className="rounded-2xl overflow-hidden border border-slate-200 h-36 sm:h-44 bg-slate-100">
+                <img
+                  src={config.sosDestination.photoUrl}
+                  alt={pickLocalized(config.sosDestination?.name, currentLang)}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
+            {/* Route Instructions from Admin */}
+            {pickLocalized(config.sosDestination?.instructions, currentLang) && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-950 space-y-1">
+                <p className="font-black uppercase text-[10px] text-amber-700 tracking-wide">
+                  {t('sosRouteInstructionsLabel', currentLang)}
+                </p>
+                <p className="font-medium leading-relaxed">
+                  {pickLocalized(config.sosDestination.instructions, currentLang)}
+                </p>
+              </div>
+            )}
+
+            {/* Embedded Live Google Map */}
+            <div className="rounded-2xl overflow-hidden border border-slate-200 h-48 sm:h-52 bg-slate-100">
+              <iframe
+                title={pickLocalized(config.sosDestination?.name, currentLang) || 'SOS Safe Point Map'}
+                src={buildGoogleMapsEmbedUrl({
+                  lat: config.sosDestination?.lat,
+                  lng: config.sosDestination?.lng,
+                  address: config.sosDestination?.address,
+                  label: pickLocalized(config.sosDestination?.name, currentLang),
+                  zoom: 15,
+                })}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-full border-0"
+              />
+            </div>
+
+            {/* 1-Tap Turn-by-Turn Directions CTA */}
+            <a
+              href={buildDirectionsUrl(config.sosDestination)}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full bg-teal hover:bg-teal-dark active:scale-[0.99] text-white font-black text-xs sm:text-sm uppercase py-3 px-4 rounded-2xl shadow-md flex items-center justify-center space-x-2 transition-all min-h-[44px]"
+            >
+              <Navigation className="w-4 h-4 shrink-0" />
+              <span>{t('sosOpenDirectionsBtn', currentLang)}</span>
+              <ExternalLink className="w-4 h-4 shrink-0" />
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* 2. BÁO CÁO AN TOÀN KÈM CHỤP ẢNH + GPS */}
       <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
