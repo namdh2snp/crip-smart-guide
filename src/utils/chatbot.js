@@ -5,6 +5,12 @@ import {
   localizeTaxiFare,
 } from './i18n';
 import { formatRateValue } from './currency';
+import {
+  getActiveShips,
+  isShipOvernight,
+  formatShortDate,
+  getStayNights,
+} from './ships';
 
 /**
  * Normalize text for resilient multilingual keyword matching (strips Vietnamese/Latin diacritics,
@@ -51,7 +57,7 @@ function scoreKnowledgeItem(normalizedQuery, item) {
   for (const qText of questionVariants) {
     const normQ = normalizeQuery(qText);
     if (!normQ) continue;
-    if (normalizedQuery === normQ || normQ.includes(normalizedQuery) && normalizedQuery.length >= 5) {
+    if (normalizedQuery === normQ || (normQ.includes(normalizedQuery) && normalizedQuery.length >= 5)) {
       score += 12;
     }
     const qTokens = normQ.split(' ').filter((w) => w.length >= 2);
@@ -75,6 +81,7 @@ function matchLiveCmsIntent(normalizedQuery, config, lang) {
   const hasAny = (terms) => terms.some((term) => normalizedQuery.includes(normalizeQuery(term)));
 
   const ship = config.ship || {};
+  const activeShips = getActiveShips(config);
   const wifi = config.wifi || {};
   const shuttle = config.logistics?.shuttleBus || {};
   const tourBus = config.logistics?.tourBusArea || {};
@@ -84,24 +91,55 @@ function matchLiveCmsIntent(normalizedQuery, config, lang) {
   const contacts = config.emergencyContacts || [];
   const rates = config.currencyRates || {};
 
-  // 1. All Aboard / Ship / Departure / Weather
+  // 1. All Aboard / Ship / Departure / Weather / Overnight
   if (
     hasAny([
-      'all aboard', 'len tau', 've tau', 'roi cang', 'gio tau', 'cau ben', 'thoi tiet', 'tau gi',
-      'boarding', 'depart', 'departure', 'ship', 'berth', 'weather', 'return to ship', 'what time',
-      '登船', '回船', '游轮', '泊位', '天气', '几点', '发船',
-      '승선', '배', '선박', '마감', '출항', '몇 시', '날씨', '선석',
+      'all aboard', 'len tau', 've tau', 'roi cang', 'gio tau', 'cau ben', 'thoi tiet', 'tau gi', 'qua dem',
+      'boarding', 'depart', 'departure', 'ship', 'berth', 'weather', 'return to ship', 'what time', 'overnight',
+      '登船', '回船', '游轮', '泊位', '天气', '几点', '发船', '过夜',
+      '승선', '배', '선박', '마감', '출항', '몇 시', '날씨', '선석', '1박', '야간',
     ])
   ) {
-    const berth = localizeBerth(ship.berth, lang);
     const weather = `${ship.weather?.temp || '29°C'} — ${pickLocalized(ship.weather?.condition, lang)}`;
-    const replies = {
-      vi: `🚢 **${ship.name}** (${berth})\n• Giờ tất cả về tàu (**All Aboard**): **${ship.allAboardTime}** (tàu rời cảng lúc ${ship.departureTime}).\n• Thời tiết hiện tại: ${weather}.\n⚠️ Quý khách nhớ có mặt tại cầu tàu trước giờ All Aboard tối thiểu 30–60 phút!`,
-      en: `🚢 **${ship.name}** (${berth})\n• **All Aboard** cutoff time: **${ship.allAboardTime}** (ship departs at ${ship.departureTime}).\n• Current weather: ${weather}.\n⚠️ Please return to the terminal at least 30–60 minutes before All Aboard!`,
-      zh: `🚢 **${ship.name}**（${berth}）\n• 登船截止时间（**All Aboard**）：**${ship.allAboardTime}**（游轮离港时间 ${ship.departureTime}）。\n• 当前天气：${weather}。\n⚠️ 请务必至少提前 30–60 分钟返回码头！`,
-      kr: `🚢 **${ship.name}** (${berth})\n• 승선 마감 시간(**All Aboard**): **${ship.allAboardTime}** (출항 시간 ${ship.departureTime}).\n• 현재 날씨: ${weather}.\n⚠️ 최소 30~60분 전에는 터미널로 복귀해 주세요!`,
+
+    const shipLines = activeShips.map((s) => {
+      const berth = localizeBerth(s.berth, lang);
+      const overnight = isShipOvernight(s);
+      const nights = getStayNights(s);
+      const allAboardDate = overnight ? formatShortDate(s.allAboardDate || s.departureDate, lang) : '';
+      const depDate = overnight ? formatShortDate(s.departureDate || s.allAboardDate, lang) : '';
+      const allAboardStr = [allAboardDate, s.allAboardTime].filter(Boolean).join(' ');
+      const depStr = [depDate, s.departureTime].filter(Boolean).join(' ');
+
+      const overnightTag = overnight
+        ? {
+            vi: ` [🌙 Qua đêm ${nights} đêm]`,
+            en: ` [🌙 Overnight ${nights} night(s)]`,
+            zh: ` [🌙 过夜 ${nights} 晚]`,
+            kr: ` [🌙 야간 정박 ${nights}박]`,
+          }[lang] || ` [🌙 Overnight]`
+        : '';
+
+      const perShipText = {
+        vi: `🚢 **${s.name}** (${berth})${overnightTag}\n  • All Aboard: **${allAboardStr}** | Rời cảng: ${depStr}`,
+        en: `🚢 **${s.name}** (${berth})${overnightTag}\n  • All Aboard: **${allAboardStr}** | Departure: ${depStr}`,
+        zh: `🚢 **${s.name}**（${berth}）${overnightTag}\n  • 登船截止：**${allAboardStr}** | 离港：${depStr}`,
+        kr: `🚢 **${s.name}** (${berth})${overnightTag}\n  • 승선 마감: **${allAboardStr}** | 출항: ${depStr}`,
+      };
+      return perShipText[lang] || perShipText.en;
+    });
+
+    const footers = {
+      vi: `\n• Thời tiết hiện tại: ${weather}.\n⚠️ Quý khách nhớ có mặt tại cầu tàu trước giờ All Aboard tối thiểu 30–60 phút!`,
+      en: `\n• Current weather: ${weather}.\n⚠️ Please return to the terminal at least 30–60 minutes before All Aboard!`,
+      zh: `\n• 当前天气：${weather}。\n⚠️ 请务必至少提前 30–60 分钟返回码头！`,
+      kr: `\n• 현재 날씨: ${weather}.\n⚠️ 최소 30~60분 전에는 터미널로 복귀해 주세요!`,
     };
-    return { text: replies[lang] || replies.en, source: 'cms' };
+
+    return {
+      text: `${shipLines.join('\n')}${footers[lang] || footers.en}`,
+      source: 'cms',
+    };
   }
 
   // 2. Wi-Fi & Shuttle combo or Wi-Fi alone
@@ -321,6 +359,7 @@ export function answerLocally(message, config, lang = 'vi', noMatchFallback = ''
 function buildPublicContext(config = {}) {
   return {
     ship: config.ship,
+    ships: getActiveShips(config),
     emergencyAlert: config.emergencyAlert,
     wifi: config.wifi,
     logistics: config.logistics,

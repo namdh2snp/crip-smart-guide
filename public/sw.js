@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crip-smart-guide-v5';
+const CACHE_NAME = 'crip-smart-guide-v6';
 
 const STATIC_ASSETS = [
   '/',

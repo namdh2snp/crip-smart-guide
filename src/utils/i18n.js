@@ -73,6 +73,14 @@ export function localizeBerth(berth, lang = 'vi') {
     /Nhà\s*ga\s*hành\s*khách/gi,
     lang === 'zh' ? '旅客航站楼' : lang === 'kr' ? '여객 터미널' : 'Passenger Terminal'
   );
+  text = text.replace(
+    /Khu\s*neo\s*đậu/gi,
+    lang === 'zh' ? '锚地' : lang === 'kr' ? '묘박지' : 'Anchorage'
+  );
+  text = text.replace(
+    /Tàu\s*trung\s*chuyển/gi,
+    lang === 'zh' ? '接驳艇' : lang === 'kr' ? '텐더 보트' : 'Tender Boat'
+  );
   return lang === 'en' ? romanizeVietnamese(text) : text;
 }
 

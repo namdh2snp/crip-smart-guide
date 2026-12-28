@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { defaultConfig } from '../data/defaultConfig';
 import initialCripConfig from '../../crip-config.json';
+import { normalizeShip } from './ships';
 
 const STORAGE_KEY = 'CRIP_CONFIG_V1';
 const FEEDBACK_KEY = 'CRIP_FEEDBACK_V1';
@@ -37,17 +38,42 @@ export function mergeWithDefault(parsed) {
   if (!parsed || typeof parsed !== 'object') {
     return defaultConfig;
   }
+
+  const mergedWeather = {
+    ...(defaultConfig.ship?.weather || {}),
+    ...(parsed.ship?.weather || {}),
+    condition: {
+      ...(defaultConfig.ship?.weather?.condition || {}),
+      ...(parsed.ship?.weather?.condition && typeof parsed.ship.weather.condition === 'object'
+        ? parsed.ship.weather.condition
+        : {}),
+    },
+  };
+
+  const mergedSingleShip = normalizeShip(
+    {
+      ...defaultConfig.ship,
+      ...(parsed.ship || {}),
+      weather: mergedWeather,
+    },
+    0
+  );
+
+  const mergedShips =
+    Array.isArray(parsed.ships) && parsed.ships.length > 0
+      ? parsed.ships.map((s, idx) => normalizeShip(s, idx))
+      : [mergedSingleShip];
+
+  const primaryShip = {
+    ...mergedShips[0],
+    weather: mergedWeather,
+  };
+
   return {
     ...defaultConfig,
     ...parsed,
-    ship: {
-      ...defaultConfig.ship,
-      ...(parsed.ship || {}),
-      weather: {
-        ...(defaultConfig.ship?.weather || {}),
-        ...(parsed.ship?.weather || {}),
-      },
-    },
+    ship: primaryShip,
+    ships: mergedShips,
     wifi: { ...defaultConfig.wifi, ...(parsed.wifi || {}) },
     emergencyAlert: {
       ...defaultConfig.emergencyAlert,

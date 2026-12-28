@@ -1,100 +1,612 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
-import { Save, Check, AlertCircle } from 'lucide-react';
+import {
+  getActiveShips,
+  toLocalDateString,
+  addDaysToDateString,
+  getStayNights,
+  formatShortDate,
+  DEFAULT_OVERNIGHT_NOTE,
+} from '../../utils/ships';
+import {
+  Save,
+  Check,
+  AlertCircle,
+  Plus,
+  Trash2,
+  Ship,
+  Moon,
+  Sun,
+  Star,
+  CalendarClock,
+} from 'lucide-react';
 
-const clone = (val) => JSON.parse(JSON.stringify(val || {}));
+const clone = (val) => JSON.parse(JSON.stringify(val ?? {}));
+
+const LANGS = [
+  { code: 'vi', label: '🇻🇳 Tiếng Việt (VI)' },
+  { code: 'en', label: '🇬🇧 English (EN)' },
+  { code: 'zh', label: '🇨🇳 中文 (ZH)' },
+  { code: 'kr', label: '🇰🇷 한국어 (KR)' },
+];
+
+const BERTH_PRESETS = [
+  'Cầu Bến 01 - Cảng Quốc tế Cam Ranh',
+  'Cầu Bến 02 - Cảng Quốc tế Cam Ranh',
+  'Khu neo đậu (Tàu trung chuyển) - Cảng Quốc tế Cam Ranh',
+];
 
 export default function Tab1Ship() {
   const { config, updateConfig } = useConfig();
-  const [ship, setShip] = useState(() => clone(config.ship));
+
+  const [ships, setShips] = useState(() => clone(getActiveShips(config)));
+  const [activeShipIdx, setActiveShipIdx] = useState(0);
+  const [weather, setWeather] = useState(() =>
+    clone(
+      config.ship?.weather || {
+        temp: '29°C',
+        condition: { vi: '', en: '', zh: '', kr: '' },
+        icon: 'Sun',
+      }
+    )
+  );
   const [wifi, setWifi] = useState(() => clone(config.wifi));
   const [alertConfig, setAlertConfig] = useState(() => clone(config.emergencyAlert));
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    setShip(clone(config.ship));
+    const nextShips = clone(getActiveShips(config));
+    setShips(nextShips);
+    setActiveShipIdx((prev) => (prev < nextShips.length ? prev : 0));
+    setWeather(
+      clone(
+        config.ship?.weather || {
+          temp: '29°C',
+          condition: { vi: '', en: '', zh: '', kr: '' },
+          icon: 'Sun',
+        }
+      )
+    );
     setWifi(clone(config.wifi));
     setAlertConfig(clone(config.emergencyAlert));
   }, [config]);
 
+  const currentShip = ships[activeShipIdx] || ships[0];
+
+  const updateCurrentShip = (updater) => {
+    setShips((prev) =>
+      prev.map((item, idx) => (idx === activeShipIdx ? updater(item) : item))
+    );
+  };
+
+  const handleAddShip = () => {
+    const nextNum = ships.length + 1;
+    const presetBerth =
+      nextNum <= BERTH_PRESETS.length
+        ? BERTH_PRESETS[nextNum - 1]
+        : `Cầu Bến 0${nextNum} - Cảng Quốc tế Cam Ranh`;
+
+    const newShip = {
+      id: `ship-${Date.now()}`,
+      name: `Tàu Du Lịch #${nextNum}`,
+      berth: presetBerth,
+      arrivalDate: '',
+      arrivalTime: '08:00',
+      allAboardDate: '',
+      allAboardTime: '17:30',
+      departureDate: '',
+      departureTime: '18:00',
+      isOvernight: false,
+      overnightNote: { ...DEFAULT_OVERNIGHT_NOTE },
+    };
+    const nextIndex = ships.length;
+    setShips((prev) => [...prev, newShip]);
+    setActiveShipIdx(nextIndex);
+  };
+
+  const handleRemoveShip = (idxToRemove) => {
+    if (ships.length <= 1) return;
+    setShips((prev) => prev.filter((_, idx) => idx !== idxToRemove));
+    setActiveShipIdx((prev) => {
+      if (prev === idxToRemove) return Math.max(0, idxToRemove - 1);
+      if (prev > idxToRemove) return prev - 1;
+      return prev;
+    });
+  };
+
+  const handleMakePrimary = (idxToPromote) => {
+    if (idxToPromote === 0 || idxToPromote >= ships.length) return;
+    setShips((prev) => {
+      const target = prev[idxToPromote];
+      const rest = prev.filter((_, idx) => idx !== idxToPromote);
+      return [target, ...rest];
+    });
+    setActiveShipIdx(0);
+  };
+
+  const handleToggleOvernight = (checked) => {
+    const today = toLocalDateString(new Date());
+    const tomorrow = addDaysToDateString(today, 1);
+
+    updateCurrentShip((s) => {
+      if (checked) {
+        const nextArrDate = s.arrivalDate || today;
+        const nextDepDate =
+          s.departureDate && s.departureDate > nextArrDate
+            ? s.departureDate
+            : addDaysToDateString(nextArrDate, 1);
+        const nextAllAboardDate =
+          s.allAboardDate && s.allAboardDate >= nextArrDate
+            ? s.allAboardDate
+            : nextDepDate;
+        return {
+          ...s,
+          isOvernight: true,
+          arrivalDate: nextArrDate,
+          allAboardDate: nextAllAboardDate,
+          departureDate: nextDepDate,
+          overnightNote: {
+            ...DEFAULT_OVERNIGHT_NOTE,
+            ...(s.overnightNote || {}),
+          },
+        };
+      }
+      return {
+        ...s,
+        isOvernight: false,
+        allAboardDate: '',
+        departureDate: '',
+      };
+    });
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
+    const cleanedShips = ships.map((s, idx) => ({
+      ...s,
+      id: s.id || `ship-${idx + 1}`,
+      name: (s.name || '').trim() || `Cruise Ship ${idx + 1}`,
+    }));
+
+    const primaryShip = {
+      ...cleanedShips[0],
+      weather,
+    };
+
     await updateConfig({
       ...config,
-      ship,
+      ship: primaryShip,
+      ships: cleanedShips,
       wifi,
-      emergencyAlert: alertConfig
+      emergencyAlert: alertConfig,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
+  const stayNights = currentShip ? getStayNights(currentShip) : 0;
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* 1. Voyage Info */}
+      {/* Top Quick Save Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-navy/5 border border-navy/15 rounded-2xl px-4 py-3">
+        <div className="flex items-center space-x-2 text-xs font-bold text-navy">
+          <Ship className="w-4 h-4 text-teal shrink-0" />
+          <span>
+            Đang quản lý <strong className="text-teal-dark">{ships.length} tàu</strong> cập Cảng
+            Quốc tế Cam Ranh (hỗ trợ nhiều tàu cùng lúc &amp; cập cảng qua đêm)
+          </span>
+        </div>
+        <button
+          type="submit"
+          className="bg-navy hover:bg-navy-light text-white font-black py-2 px-4 rounded-xl text-xs uppercase shadow flex items-center space-x-1.5 transition-all shrink-0"
+        >
+          {saved ? <Check className="w-3.5 h-3.5 text-teal" /> : <Save className="w-3.5 h-3.5 text-teal" />}
+          <span>{saved ? 'ĐÃ LƯU!' : 'Lưu Tab 1'}</span>
+        </button>
+      </div>
+
+      {/* 1.1 Multi-Ship Management & Overnight Schedule */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <h3 className="font-black text-sm text-navy uppercase tracking-wider">
-          1.1 THÔNG TIN CHUYẾN TÀU VÀ GIỜ ALL ABOARD
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
+            <Ship className="w-4 h-4 text-teal" />
+            <span>1.1 DANH SÁCH TÀU CẬP CẢNG &amp; GIỜ ALL ABOARD ({ships.length})</span>
+          </h3>
+
+          <button
+            type="button"
+            onClick={handleAddShip}
+            className="bg-teal hover:bg-teal-dark text-white font-bold text-xs py-2 px-3.5 rounded-xl flex items-center space-x-1.5 shadow-sm transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm Tàu Cập Cùng Lúc</span>
+          </button>
+        </div>
+
+        {/* Ship Switcher List */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {ships.map((s, idx) => {
+            const isActive = idx === activeShipIdx;
+            const nights = getStayNights(s);
+            return (
+              <div
+                key={s.id || idx}
+                onClick={() => setActiveShipIdx(idx)}
+                className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between gap-2 ${
+                  isActive
+                    ? 'border-navy bg-navy/5 shadow-sm'
+                    : 'border-slate-200 bg-slate-50 hover:border-teal/50'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-navy text-white">
+                      #{idx + 1}
+                    </span>
+                    {idx === 0 && (
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-teal/15 text-teal-dark">
+                        Tàu chính
+                      </span>
+                    )}
+                    {s.isOvernight && (
+                      <span className="inline-flex items-center space-x-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
+                        <Moon className="w-3 h-3" />
+                        <span>Qua đêm{nights > 0 ? ` (${nights}Đ)` : ''}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-black text-navy truncate mt-1">
+                    {s.name || `Tàu #${idx + 1}`}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {s.berth || 'Chưa chọn cầu bến'} • All Aboard:{' '}
+                    <strong className="text-amber-700">
+                      {s.isOvernight && s.allAboardDate
+                        ? `${formatShortDate(s.allAboardDate, 'vi')} `
+                        : ''}
+                      {s.allAboardTime || '--:--'}
+                    </strong>
+                  </p>
+                </div>
+
+                <div className="flex items-center space-x-1 shrink-0">
+                  {idx > 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleMakePrimary(idx);
+                      }}
+                      title="Đặt làm tàu hiển thị mặc định đầu tiên"
+                      className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-100 transition-all"
+                    >
+                      <Star className="w-4 h-4" />
+                    </button>
+                  )}
+                  {ships.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveShip(idx);
+                      }}
+                      title="Xóa tàu này"
+                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 transition-all"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Active Ship Editor Card */}
+        {currentShip && (
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="text-xs font-black text-navy uppercase">
+                Đang chỉnh sửa: Tàu #{activeShipIdx + 1} — {currentShip.name}
+              </div>
+
+              {/* Overnight Stay Toggle */}
+              <label className="inline-flex items-center cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-indigo-200 shadow-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(currentShip.isOvernight)}
+                  onChange={(e) => handleToggleOvernight(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-indigo-600" />
+                <span className="ml-2 text-xs font-extrabold text-indigo-900 flex items-center space-x-1">
+                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Cập cảng qua đêm (Overnight)</span>
+                </span>
+              </label>
+            </div>
+
+            {/* Ship Name & Berth */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Tên Tàu Du Lịch:
+                </label>
+                <input
+                  type="text"
+                  value={currentShip.name || ''}
+                  onChange={(e) =>
+                    updateCurrentShip((s) => ({ ...s, name: e.target.value }))
+                  }
+                  placeholder="VD: Spectrum of the Seas"
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Vị trí Cầu Bến (tự động dịch EN/ZH/KR):
+                </label>
+                <input
+                  type="text"
+                  value={currentShip.berth || ''}
+                  onChange={(e) =>
+                    updateCurrentShip((s) => ({ ...s, berth: e.target.value }))
+                  }
+                  placeholder="VD: Cầu Bến 01 - Cảng Quốc tế Cam Ranh"
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
+                />
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {BERTH_PRESETS.map((preset, pIdx) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        updateCurrentShip((s) => ({ ...s, berth: preset }))
+                      }
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-600 hover:border-teal hover:text-teal-dark transition-all"
+                    >
+                      {pIdx === 0 ? 'Cầu Bến 01' : pIdx === 1 ? 'Cầu Bến 02' : 'Khu neo đậu (Tender)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Schedule: Same-day vs Overnight */}
+            {currentShip.isOvernight ? (
+              <div className="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center space-x-1.5 text-xs font-black text-indigo-900">
+                    <CalendarClock className="w-4 h-4 text-indigo-600" />
+                    <span>LỊCH TRÌNH CẬP CẢNG QUA ĐÊM (ĐẾM NGƯỢC THEO NGÀY + GIỜ)</span>
+                  </div>
+                  <span className="text-[11px] font-black bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">
+                    🌙 Lưu trú {stayNights} đêm
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Arrival Date + Time */}
+                  <div className="bg-white p-3 rounded-xl border border-indigo-200 space-y-2">
+                    <label className="block text-[11px] font-black text-slate-700 uppercase">
+                      Ngày &amp; Giờ Cập Cảng
+                    </label>
+                    <input
+                      type="date"
+                      value={currentShip.arrivalDate || ''}
+                      onChange={(e) => {
+                        const newArr = e.target.value;
+                        updateCurrentShip((s) => {
+                          const nextDep =
+                            s.departureDate && s.departureDate > newArr
+                              ? s.departureDate
+                              : addDaysToDateString(newArr, 1);
+                          const nextAll =
+                            s.allAboardDate && s.allAboardDate >= newArr
+                              ? s.allAboardDate
+                              : nextDep;
+                          return {
+                            ...s,
+                            arrivalDate: newArr,
+                            departureDate: nextDep,
+                            allAboardDate: nextAll,
+                          };
+                        });
+                      }}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-navy"
+                    />
+                    <input
+                      type="time"
+                      value={currentShip.arrivalTime || '07:00'}
+                      onChange={(e) =>
+                        updateCurrentShip((s) => ({ ...s, arrivalTime: e.target.value }))
+                      }
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-navy"
+                    />
+                  </div>
+
+                  {/* All Aboard Date + Time */}
+                  <div className="bg-amber-50 p-3 rounded-xl border-2 border-amber-400 space-y-2">
+                    <label className="block text-[11px] font-black text-amber-800 uppercase">
+                      Ngày &amp; Giờ All Aboard
+                    </label>
+                    <input
+                      type="date"
+                      value={currentShip.allAboardDate || ''}
+                      onChange={(e) =>
+                        updateCurrentShip((s) => ({ ...s, allAboardDate: e.target.value }))
+                      }
+                      className="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-black text-navy"
+                    />
+                    <input
+                      type="time"
+                      value={currentShip.allAboardTime || '17:30'}
+                      onChange={(e) =>
+                        updateCurrentShip((s) => ({ ...s, allAboardTime: e.target.value }))
+                      }
+                      className="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-black text-navy"
+                    />
+                  </div>
+
+                  {/* Departure Date + Time */}
+                  <div className="bg-white p-3 rounded-xl border border-indigo-200 space-y-2">
+                    <label className="block text-[11px] font-black text-teal-dark uppercase">
+                      Ngày &amp; Giờ Rời Cảng
+                    </label>
+                    <input
+                      type="date"
+                      value={currentShip.departureDate || ''}
+                      onChange={(e) =>
+                        updateCurrentShip((s) => ({ ...s, departureDate: e.target.value }))
+                      }
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-navy"
+                    />
+                    <input
+                      type="time"
+                      value={currentShip.departureTime || '18:00'}
+                      onChange={(e) =>
+                        updateCurrentShip((s) => ({ ...s, departureTime: e.target.value }))
+                      }
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-navy"
+                    />
+                  </div>
+                </div>
+
+                {/* 4-language Overnight Notice */}
+                <div className="space-y-2 pt-1">
+                  <label className="block text-xs font-extrabold text-indigo-900">
+                    Lưu ý dành cho hành khách khi tàu cập cảng qua đêm (4 ngôn ngữ):
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {LANGS.map(({ code, label }) => (
+                      <div key={`overnight-note-${code}`}>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                          {label}:
+                        </label>
+                        <textarea
+                          rows="2"
+                          value={currentShip.overnightNote?.[code] || ''}
+                          onChange={(e) =>
+                            updateCurrentShip((s) => ({
+                              ...s,
+                              overnightNote: {
+                                ...(s.overnightNote || {}),
+                                [code]: e.target.value,
+                              },
+                            }))
+                          }
+                          className="w-full bg-white border border-indigo-200 rounded-xl p-2 text-xs font-medium text-slate-800"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Giờ Cập Cảng (HH:mm):
+                  </label>
+                  <input
+                    type="time"
+                    value={currentShip.arrivalTime || '07:00'}
+                    onChange={(e) =>
+                      updateCurrentShip((s) => ({ ...s, arrivalTime: e.target.value }))
+                    }
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-amber-700 mb-1">
+                    Giờ All Aboard (HH:mm):
+                  </label>
+                  <input
+                    type="time"
+                    value={currentShip.allAboardTime || '17:30'}
+                    onChange={(e) =>
+                      updateCurrentShip((s) => ({ ...s, allAboardTime: e.target.value }))
+                    }
+                    className="w-full bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 text-sm font-black text-navy"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-teal-dark mb-1">
+                    Giờ Rời Cảng (HH:mm):
+                  </label>
+                  <input
+                    type="time"
+                    value={currentShip.departureTime || '18:00'}
+                    onChange={(e) =>
+                      updateCurrentShip((s) => ({ ...s, departureTime: e.target.value }))
+                    }
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 1.2 Shared Port Weather */}
+      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+        <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
+          <Sun className="w-4 h-4 text-amber-500" />
+          <span>1.2 THỜI TIẾT TẠI CẢNG QUỐC TẾ CAM RANH (CHUNG CHO CÁC TÀU)</span>
         </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Tên Tàu Du Lịch:</label>
-            <input
-              type="text"
-              value={ship.name || ''}
-              onChange={(e) => setShip({ ...ship, name: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Vị trí Cầu Bến:</label>
-            <input
-              type="text"
-              value={ship.berth || ''}
-              onChange={(e) => setShip({ ...ship, berth: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Nhiệt độ Thời tiết:</label>
-            <input
-              type="text"
-              value={ship.weather?.temp || ''}
-              onChange={(e) => setShip({
-                ...ship,
-                weather: { ...(ship.weather || {}), temp: e.target.value }
-              })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-amber-600 mb-1">
-              Giờ Tất Cả Về Tàu (All Aboard Cutoff - HH:mm):
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Nhiệt độ hiện tại:
             </label>
             <input
               type="text"
-              placeholder="VD: 17:30"
-              value={ship.allAboardTime || ''}
-              onChange={(e) => setShip({ ...ship, allAboardTime: e.target.value })}
-              className="w-full bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 text-sm font-black text-navy"
+              value={weather.temp || ''}
+              onChange={(e) => setWeather({ ...weather, temp: e.target.value })}
+              placeholder="29°C"
+              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-navy"
             />
+          </div>
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {LANGS.map(({ code, label }) => (
+              <div key={`weather-${code}`}>
+                <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                  Mô tả thời tiết ({label}):
+                </label>
+                <input
+                  type="text"
+                  value={weather.condition?.[code] || ''}
+                  onChange={(e) =>
+                    setWeather({
+                      ...weather,
+                      condition: { ...(weather.condition || {}), [code]: e.target.value },
+                    })
+                  }
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-navy"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* 2. Wi-Fi Config */}
+      {/* 1.3 Wi-Fi Config */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="font-black text-sm text-navy uppercase tracking-wider">
-          1.2 THÔNG TIN WI-FI NHÀ GA CẢNG
+          1.3 THÔNG TIN WI-FI NHÀ GA CẢNG
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Tên Mạng Wi-Fi (SSID):</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Tên Mạng Wi-Fi (SSID):
+            </label>
             <input
               type="text"
               value={wifi.ssid || ''}
@@ -104,7 +616,9 @@ export default function Tab1Ship() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Mật khẩu Wi-Fi:</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Mật khẩu Wi-Fi:
+            </label>
             <input
               type="text"
               value={wifi.password || ''}
@@ -115,21 +629,23 @@ export default function Tab1Ship() {
         </div>
       </div>
 
-      {/* 3. Emergency Alert Broadcast */}
+      {/* 1.4 Emergency Alert Broadcast */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
             <AlertCircle className="w-4 h-4 text-sos" />
-            <span>1.3 PHÁT BIỂU NGỮ CẢNH BÁO KHẨN CẤP</span>
+            <span>1.4 PHÁT BIỂU NGỮ CẢNH BÁO KHẨN CẤP</span>
           </h3>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
               checked={alertConfig.enabled || false}
-              onChange={(e) => setAlertConfig({ ...alertConfig, enabled: e.target.checked })}
+              onChange={(e) =>
+                setAlertConfig({ ...alertConfig, enabled: e.target.checked })
+              }
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sos"></div>
+            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sos" />
             <span className="ml-2 text-xs font-bold text-slate-700">
               {alertConfig.enabled ? 'Đang bật' : 'Đang tắt'}
             </span>
@@ -138,54 +654,27 @@ export default function Tab1Ship() {
 
         {alertConfig.enabled && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">🇻🇳 Nội dung Tiếng Việt (VI):</label>
-              <textarea
-                value={alertConfig.message?.vi || ''}
-                onChange={(e) => setAlertConfig({
-                  ...alertConfig,
-                  message: { ...(alertConfig.message || {}), vi: e.target.value }
-                })}
-                rows="2"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">🇬🇧 English (EN):</label>
-              <textarea
-                value={alertConfig.message?.en || ''}
-                onChange={(e) => setAlertConfig({
-                  ...alertConfig,
-                  message: { ...(alertConfig.message || {}), en: e.target.value }
-                })}
-                rows="2"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">🇨🇳 中文 (ZH):</label>
-              <textarea
-                value={alertConfig.message?.zh || ''}
-                onChange={(e) => setAlertConfig({
-                  ...alertConfig,
-                  message: { ...(alertConfig.message || {}), zh: e.target.value }
-                })}
-                rows="2"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">🇰🇷 한국어 (KR):</label>
-              <textarea
-                value={alertConfig.message?.kr || ''}
-                onChange={(e) => setAlertConfig({
-                  ...alertConfig,
-                  message: { ...(alertConfig.message || {}), kr: e.target.value }
-                })}
-                rows="2"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
-              />
-            </div>
+            {LANGS.map(({ code, label }) => (
+              <div key={`alert-${code}`}>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {label}:
+                </label>
+                <textarea
+                  value={alertConfig.message?.[code] || ''}
+                  onChange={(e) =>
+                    setAlertConfig({
+                      ...alertConfig,
+                      message: {
+                        ...(alertConfig.message || {}),
+                        [code]: e.target.value,
+                      },
+                    })
+                  }
+                  rows="2"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
+                />
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -197,7 +686,7 @@ export default function Tab1Ship() {
           className="bg-navy hover:bg-navy-light text-white font-black py-3 px-6 rounded-2xl text-xs uppercase shadow-lg flex items-center space-x-2 transition-all"
         >
           {saved ? <Check className="w-4 h-4 text-teal" /> : <Save className="w-4 h-4 text-teal" />}
-          <span>{saved ? 'ĐÃ LƯU THÀNH CÔNG!' : 'LƯU THÔNG TIN CHUYẾN TÀU'}</span>
+          <span>{saved ? 'ĐÃ LƯU THÀNH CÔNG!' : 'LƯU THÔNG TIN CÁC CHUYẾN TÀU'}</span>
         </button>
       </div>
     </form>

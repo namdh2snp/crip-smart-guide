@@ -3,6 +3,7 @@ import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { submitSafetyReport } from '../../utils/storage';
 import { pickLocalized, localizeAddress } from '../../utils/i18n';
+import { getSelectedShip } from '../../utils/ships';
 import {
   buildInboundPortRouteEmbedUrl,
   buildInboundToPortUrl,
@@ -390,7 +391,7 @@ export default function SafetySosPanel({ onOpenEmergency }) {
         photoDataUrl,
         gps,
         language: currentLang,
-        shipName: config.ship?.name || ''
+        shipName: getSelectedShip(config)?.name || config.ship?.name || ''
       });
       setSubmittedResult(res);
     } finally {

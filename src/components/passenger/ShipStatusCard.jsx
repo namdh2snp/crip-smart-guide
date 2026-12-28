@@ -1,55 +1,98 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { localizeBerth, pickLocalized } from '../../utils/i18n';
-import { Anchor, Clock, Bell, BellRing, Sun, Cloud, AlertCircle, Compass } from 'lucide-react';
+import {
+  getActiveShips,
+  isShipOvernight,
+  getStayNights,
+  formatShortDate,
+  computeAllAboardCountdown,
+  SELECTED_SHIP_STORAGE_KEY,
+} from '../../utils/ships';
+import {
+  Anchor,
+  Clock,
+  Bell,
+  BellRing,
+  Sun,
+  AlertCircle,
+  Compass,
+  Moon,
+  Ship,
+  CalendarClock,
+} from 'lucide-react';
 
 export default function ShipStatusCard({ hideAlert = false }) {
   const { config, t } = useConfig();
   const { currentLang } = useLanguage();
 
-  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0, expired: false });
-  const [reminded, setReminded] = useState(() => {
-    return localStorage.getItem('CRIP_REMINDER_60') === 'true';
+  const ships = useMemo(() => getActiveShips(config), [config]);
+  const weather = config.ship?.weather || {};
+
+  const [selectedShipId, setSelectedShipId] = useState(() => {
+    try {
+      return localStorage.getItem(SELECTED_SHIP_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
   });
 
-  const ship = config.ship || {};
-  const alertMsg = !hideAlert && config.emergencyAlert?.enabled
-    ? pickLocalized(config.emergencyAlert.message, currentLang)
-    : null;
+  // Ensure selectedShipId always points to an active ship
+  const activeShip = useMemo(() => {
+    const found = ships.find((s) => s.id === selectedShipId);
+    return found || ships[0];
+  }, [ships, selectedShipId]);
 
-  // Calculate countdown to All Aboard
+  useEffect(() => {
+    if (activeShip?.id && activeShip.id !== selectedShipId) {
+      setSelectedShipId(activeShip.id);
+    }
+  }, [activeShip?.id, selectedShipId]);
+
+  const handleSelectShip = (shipId) => {
+    setSelectedShipId(shipId);
+    try {
+      localStorage.setItem(SELECTED_SHIP_STORAGE_KEY, shipId);
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  const reminderKey = `CRIP_REMINDER_60_${activeShip?.id || 'ship-1'}`;
+  const [reminded, setReminded] = useState(false);
+
+  useEffect(() => {
+    try {
+      setReminded(localStorage.getItem(reminderKey) === 'true');
+    } catch {
+      setReminded(false);
+    }
+  }, [reminderKey]);
+
+  const [timeLeft, setTimeLeft] = useState(() =>
+    computeAllAboardCountdown(activeShip, new Date())
+  );
+
+  // Live countdown to All Aboard (supports both same-day and multi-day overnight stays)
   useEffect(() => {
     function calculate() {
-      if (!ship.allAboardTime) return;
-
-      const now = new Date();
-      const [allHours, allMins] = ship.allAboardTime.split(':').map(Number);
-
-      const target = new Date();
-      target.setHours(allHours, allMins, 0, 0);
-
-      const diff = target.getTime() - now.getTime();
-
-      if (diff <= 0) {
-        setTimeLeft({ hours: 0, minutes: 0, seconds: 0, expired: true });
-      } else {
-        const hours = Math.floor(diff / (1000 * 60 * 60));
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        setTimeLeft({ hours, minutes, seconds, expired: false });
-      }
+      setTimeLeft(computeAllAboardCountdown(activeShip, new Date()));
     }
 
     calculate();
     const timer = setInterval(calculate, 1000);
     return () => clearInterval(timer);
-  }, [ship.allAboardTime]);
+  }, [activeShip]);
 
   const toggleReminder = () => {
     const nextState = !reminded;
     setReminded(nextState);
-    localStorage.setItem('CRIP_REMINDER_60', String(nextState));
+    try {
+      localStorage.setItem(reminderKey, String(nextState));
+    } catch {
+      // Ignore storage restrictions
+    }
     if (nextState) {
       if ('Notification' in window && Notification.permission !== 'granted') {
         Notification.requestPermission();
@@ -57,8 +100,30 @@ export default function ShipStatusCard({ hideAlert = false }) {
     }
   };
 
-  const weatherCond = pickLocalized(ship.weather?.condition, currentLang);
-  const berthText = localizeBerth(ship.berth, currentLang);
+  const alertMsg =
+    !hideAlert && config.emergencyAlert?.enabled
+      ? pickLocalized(config.emergencyAlert.message, currentLang)
+      : null;
+
+  const weatherCond = pickLocalized(weather.condition, currentLang);
+  const berthText = localizeBerth(activeShip?.berth, currentLang);
+  const overnight = isShipOvernight(activeShip);
+  const stayNights = getStayNights(activeShip);
+  const overnightNoteText = overnight
+    ? pickLocalized(activeShip?.overnightNote, currentLang)
+    : '';
+
+  const arrivalDateLabel = formatShortDate(activeShip?.arrivalDate, currentLang);
+  const allAboardDateLabel = formatShortDate(
+    activeShip?.allAboardDate || (overnight ? activeShip?.departureDate : ''),
+    currentLang
+  );
+  const departureDateLabel = formatShortDate(
+    activeShip?.departureDate || (overnight ? activeShip?.allAboardDate : ''),
+    currentLang
+  );
+
+  const showDaysBox = !timeLeft.expired && timeLeft.days > 0;
 
   return (
     <div className="space-y-3">
@@ -71,22 +136,78 @@ export default function ShipStatusCard({ hideAlert = false }) {
       )}
 
       {/* Main Ship Card */}
-      <div className="bg-gradient-to-br from-navy via-navy-dark to-slate-900 text-white rounded-3xl p-5 shadow-xl border border-navy-light/40 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-navy via-navy-dark to-slate-900 text-white rounded-3xl p-5 shadow-xl border border-navy-light/40 relative overflow-hidden space-y-3.5">
         {/* Subtle background glow */}
         <div className="absolute top-0 right-0 w-36 h-36 bg-teal/15 rounded-full blur-2xl pointer-events-none" />
 
-        {/* Top bar: Ship Name & Weather */}
-        <div className="flex items-start justify-between border-b border-navy-light/50 pb-3 mb-4">
-          <div className="space-y-0.5">
-            <div className="flex items-center space-x-1.5 text-teal text-xs font-black uppercase tracking-wider">
-              <Anchor className="w-3.5 h-3.5" />
-              <span>{t('shipStatusTitle', currentLang)}</span>
+        {/* Multi-Ship Switcher (shown whenever 2 or more ships berth simultaneously) */}
+        {ships.length > 1 && (
+          <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-2.5 border border-white/15 space-y-2 relative z-10">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-[11px] font-black uppercase tracking-wider text-teal-light flex items-center space-x-1.5">
+                <Ship className="w-3.5 h-3.5 text-teal shrink-0" />
+                <span>
+                  {ships.length} {t('shipsInPortLabel', currentLang)}
+                </span>
+              </span>
+              <span className="text-[11px] text-slate-300 font-semibold">
+                {t('selectYourShipLabel', currentLang)}
+              </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              {ship.name}
+
+            <div className="flex space-x-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              {ships.map((s) => {
+                const isSelected = s.id === activeShip?.id;
+                const shipOvernight = isShipOvernight(s);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleSelectShip(s.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 flex items-center space-x-1.5 border ${
+                      isSelected
+                        ? 'bg-teal text-white border-teal shadow-md'
+                        : 'bg-navy-dark/70 text-slate-200 border-white/15 hover:bg-white/15'
+                    }`}
+                  >
+                    <span className="truncate max-w-[170px]">{s.name}</span>
+                    {shipOvernight && (
+                      <Moon className="w-3 h-3 text-amber-300 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Top bar: Ship Name, Berth, Overnight Badge & Weather */}
+        <div className="flex items-start justify-between gap-2 border-b border-navy-light/50 pb-3 relative z-10">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="flex items-center space-x-1 text-teal text-xs font-black uppercase tracking-wider">
+                <Anchor className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('shipStatusTitle', currentLang)}</span>
+              </span>
+
+              {overnight && (
+                <span className="inline-flex items-center space-x-1 bg-indigo-500/30 border border-indigo-300/40 text-amber-200 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
+                  <Moon className="w-3 h-3 text-amber-300 shrink-0" />
+                  <span>
+                    {t('overnightBadge', currentLang)}
+                    {stayNights > 0
+                      ? ` • ${stayNights} ${t('overnightNightsUnit', currentLang)}`
+                      : ''}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white break-words">
+              {activeShip?.name}
             </h1>
             <p className="text-xs text-slate-300 font-medium flex items-center space-x-1">
-              <Compass className="w-3 h-3 text-teal" />
+              <Compass className="w-3 h-3 text-teal shrink-0" />
               <span>{berthText}</span>
             </p>
           </div>
@@ -95,7 +216,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
           <div className="bg-white/10 backdrop-blur-md rounded-2xl px-3 py-1.5 text-right border border-white/10 shrink-0">
             <div className="flex items-center space-x-1 justify-end text-amber-300 font-black text-sm">
               <Sun className="w-4 h-4 animate-spin-slow" />
-              <span>{ship.weather?.temp || '29°C'}</span>
+              <span>{weather.temp || '29°C'}</span>
             </div>
             <p className="text-[11px] text-slate-300 font-medium truncate max-w-[110px]">
               {weatherCond}
@@ -103,25 +224,58 @@ export default function ShipStatusCard({ hideAlert = false }) {
           </div>
         </div>
 
+        {/* Arrival / Departure Compact Schedule Row */}
+        {(activeShip?.arrivalTime || activeShip?.departureTime) && (
+          <div className="grid grid-cols-2 gap-2 text-xs relative z-10">
+            <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 flex items-center justify-between gap-1">
+              <span className="text-[10px] font-bold uppercase text-slate-400">
+                {t('shipArrivalLabel', currentLang)}
+              </span>
+              <span className="font-extrabold text-white text-xs text-right">
+                {overnight && arrivalDateLabel ? `${arrivalDateLabel} · ` : ''}
+                {activeShip?.arrivalTime || '--:--'}
+              </span>
+            </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 flex items-center justify-between gap-1">
+              <span className="text-[10px] font-bold uppercase text-slate-400">
+                {t('shipDepartureLabel', currentLang)}
+              </span>
+              <span className="font-extrabold text-teal-light text-xs text-right">
+                {overnight && departureDateLabel ? `${departureDateLabel} · ` : ''}
+                {activeShip?.departureTime || '--:--'}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* ALL ABOARD COUNTDOWN */}
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-extrabold uppercase text-amber-300 flex items-center space-x-1">
-              <Clock className="w-3.5 h-3.5" />
-              <span>{t('allAboard', currentLang)}: <strong className="text-white text-sm">{ship.allAboardTime}</strong></span>
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 relative z-10">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-extrabold uppercase text-amber-300 flex items-center space-x-1.5 flex-wrap">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {t('allAboard', currentLang)}:{' '}
+                <strong className="text-white text-sm">
+                  {allAboardDateLabel ? `${allAboardDateLabel} · ` : ''}
+                  {activeShip?.allAboardTime}
+                </strong>
+              </span>
             </span>
 
             {/* 60m reminder button */}
             <button
+              type="button"
               onClick={toggleReminder}
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center space-x-1 transition-all ${
+              className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center space-x-1 transition-all shrink-0 ${
                 reminded
                   ? 'bg-teal text-white shadow-sm'
                   : 'bg-white/20 text-slate-200 hover:bg-white/30'
               }`}
             >
               {reminded ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
-              <span>{reminded ? t('remindedText', currentLang) : t('remind60Min', currentLang)}</span>
+              <span>
+                {reminded ? t('remindedText', currentLang) : t('remind60Min', currentLang)}
+              </span>
             </button>
           </div>
 
@@ -131,7 +285,21 @@ export default function ShipStatusCard({ hideAlert = false }) {
               {t('allAboardPassed', currentLang)}
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div
+              className={`grid ${
+                showDaysBox ? 'grid-cols-4' : 'grid-cols-3'
+              } gap-2 text-center`}
+            >
+              {showDaysBox && (
+                <div className="bg-indigo-950/90 rounded-xl py-2 px-1 border border-indigo-400/40">
+                  <span className="block text-2xl font-black text-amber-300 font-mono">
+                    {String(timeLeft.days).padStart(2, '0')}
+                  </span>
+                  <span className="text-[10px] uppercase text-indigo-200 font-bold">
+                    {t('countdownDays', currentLang)}
+                  </span>
+                </div>
+              )}
               <div className="bg-navy-dark/80 rounded-xl py-2 px-1 border border-navy-light">
                 <span className="block text-2xl font-black text-teal font-mono">
                   {String(timeLeft.hours).padStart(2, '0')}
@@ -159,6 +327,21 @@ export default function ShipStatusCard({ hideAlert = false }) {
             </div>
           )}
         </div>
+
+        {/* Overnight Gangway & Stay Info Box */}
+        {overnight && overnightNoteText && (
+          <div className="bg-indigo-950/60 border border-indigo-400/35 rounded-2xl p-3 flex items-start space-x-2.5 relative z-10">
+            <CalendarClock className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-[11px] font-black uppercase text-amber-200 tracking-wide">
+                {t('overnightGangwayTitle', currentLang)}
+              </p>
+              <p className="text-xs text-slate-200 leading-relaxed font-medium">
+                {overnightNoteText}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

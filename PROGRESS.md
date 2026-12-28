@@ -206,4 +206,10 @@ npm run preview
   - **Cập nhật tuyến đường quy định từ bên ngoài vào Cảng Quốc tế Cam Ranh**:
     - Chuẩn hóa tọa độ điểm đầu vào Bán đảo (`12.020253, 109.215189`) và tọa độ Cảng Quốc tế Cam Ranh (`11.882204, 109.226772`) cùng đường link tuyến đường chính thức trong `src/utils/maps.js`, `src/data/defaultConfig.js` và tự động nâng cấp dữ liệu tọa độ cũ trong `src/utils/storage.js`.
     - Nâng cấp bản đồ nhúng & nút dẫn đường tại `SafetySosPanel.jsx`, `EmergencyModal.jsx`, `ItineraryList.jsx` (lộ trình đi & về cảng bắt buộc đi qua điểm đầu vào `12.020253, 109.215189`) và hỗ trợ cấu hình đầy đủ điểm đầu vào/điểm đến trên `Tab6Emergency.jsx`.
-    - Nâng phiên bản cache PWA `public/sw.js` lên `crip-smart-guide-v5`.
+    - Nâng phiên bản cache PWA `public/sw.js` lên `crip-smart-guide-v5` (`0890fbc`).
+- **Hỗ trợ nhiều tàu cập cảng cùng lúc & Tàu cập cảng qua đêm (Tab 1 Hành khách & Admin)**:
+  - Xây dựng bộ tiện ích `src/utils/ships.js` (`getActiveShips`, `isShipOvernight`, `getStayNights`, `computeAllAboardCountdown`, `formatShortDate`) và mở rộng schema `ships[]` trong `defaultConfig.js` & `storage.js` (tương thích ngược hoàn toàn với `config.ship` cũ trên Supabase).
+  - Nâng cấp `Tab1Ship.jsx`: thêm/xóa/đặt tàu chính cho **nhiều tàu cập cảng đồng thời** (chọn nhanh Cầu Bến 01 / Cầu Bến 02 / Khu neo đậu Tender), bật/tắt **Cập cảng qua đêm (Overnight)** với bộ chọn Ngày + Giờ (Cập cảng / All Aboard / Rời cảng), tự tính số đêm lưu trú, ghi chú qua đêm 4 ngôn ngữ và tách riêng khối Thời tiết chung của Cảng.
+  - Nâng cấp `ShipStatusCard.jsx`: tự động hiển thị **bộ chuyển tàu 1 chạm** khi có từ 2 tàu trở lên (lưu lựa chọn theo thiết bị, tự đồng bộ tên tàu vào báo cáo `SafetySosPanel.jsx` và nhắc 60 phút riêng từng tàu), hiển thị huy hiệu **Cập cảng qua đêm**, lịch Cập/Rời kèm ngày, đồng hồ đếm ngược **4 ô (Ngày / Giờ / Phút / Giây)** chuẩn theo ngày giờ All Aboard và hộp lưu ý qua đêm 4 ngôn ngữ.
+  - Cập nhật Chatbot (`src/utils/chatbot.js`, `api/chat.js`) trả lời đầy đủ tất cả các tàu đang cập cảng + thông tin qua đêm, mở rộng `localizeBerth` (`i18n.js`) cho Khu neo đậu/Tender và nâng cache PWA `public/sw.js` lên `v6`.
+

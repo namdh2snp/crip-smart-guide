@@ -68,6 +68,23 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
       ? chatbot.systemInstruction.trim()
       : 'You are the official AI Assistant of Cam Ranh International Port (CRIP). Be concise, helpful, and mobile-friendly.';
 
+  const activeShips =
+    Array.isArray(context.ships) && context.ships.length > 0
+      ? context.ships
+      : ship && ship.name
+      ? [ship]
+      : [];
+
+  const shipLines = activeShips.map((s, idx) => {
+    const berthLabel = typeof s.berth === 'object' ? pickText(s.berth, lang) : s.berth || 'N/A';
+    const overnightTag = s.isOvernight ? ' [OVERNIGHT STAY]' : ' [Same-Day]';
+    const arrStr = [s.arrivalDate, s.arrivalTime].filter(Boolean).join(' ') || 'N/A';
+    const allStr = [s.allAboardDate, s.allAboardTime].filter(Boolean).join(' ') || 'N/A';
+    const depStr = [s.departureDate, s.departureTime].filter(Boolean).join(' ') || 'N/A';
+    const note = s.isOvernight && s.overnightNote ? ` | Overnight Note: ${pickText(s.overnightNote, lang)}` : '';
+    return `- Ship ${idx + 1}: ${s.name || 'N/A'}${overnightTag} | Berth: ${berthLabel} | Arrival: ${arrStr} | All Aboard Cutoff: ${allStr} | Departure: ${depStr}${note}`;
+  });
+
   return [
     customRule,
     '',
@@ -80,9 +97,7 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
     '4. FORMATTING: Keep replies concise (3–6 short sentences or bullet points) so they read cleanly on a mobile phone.',
     '',
     '=== LIVE PORT CMS DATA (OFFICIAL) ===',
-    `Ship Name: ${ship.name || 'N/A'}`,
-    `Berth: ${typeof ship.berth === 'object' ? pickText(ship.berth, lang) : ship.berth || 'N/A'}`,
-    `Arrival Time: ${ship.arrivalTime || 'N/A'} | All Aboard Cutoff: ${ship.allAboardTime || 'N/A'} | Departure: ${ship.departureTime || 'N/A'}`,
+    shipLines.length ? `Active Ships in Port (${shipLines.length}):\n${shipLines.join('\n')}` : `Ship Name: ${ship.name || 'N/A'}`,
     `Port Weather: ${ship.weather?.temp || ''} - ${pickText(ship.weather?.condition, lang)}`,
     context.emergencyAlert?.enabled
       ? `ACTIVE PORT ALERT: ${pickText(context.emergencyAlert.message, lang)}`

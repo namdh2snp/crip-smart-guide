@@ -12,8 +12,9 @@ export const defaultConfig = {
     updatedAt: null
   },
 
-  // 1. Ship & Voyage Status
+  // 1. Ship & Voyage Status (Primary ship kept synced with ships[0] for backward compatibility)
   ship: {
+    id: "ship-1",
     name: "Spectrum of the Seas",
     berth: "Cầu Bến 01 - Cảng Quốc tế Cam Ranh",
     weather: {
@@ -26,11 +27,42 @@ export const defaultConfig = {
       },
       icon: "Sun"
     },
-    arrivalDate: "2026-11-24",
+    arrivalDate: "",
     arrivalTime: "07:00",
+    allAboardDate: "",
     allAboardTime: "17:30", // All aboard cutoff time (HH:mm)
-    departureTime: "18:00"
+    departureDate: "",
+    departureTime: "18:00",
+    isOvernight: false,
+    overnightNote: {
+      vi: "Tàu cập cảng qua đêm — cầu thang lên xuống mở 24/24. Hành khách vui lòng mang theo thẻ tàu & hộ chiếu khi ra vào cảng.",
+      en: "Overnight port stay — 24/7 gangway access is available. Please carry your cruise card & passport when going ashore.",
+      zh: "游轮过夜停靠 — 舷梯24小时开放。上下岸请随身携带房卡与护照。",
+      kr: "1박 이상 정박 — 승선 통로(갱웨이)가 24시간 개방됩니다. 외출 시 선박 카드와 여권을 꼭 지참해 주세요."
+    }
   },
+
+  // 1b. Active Ships List (Supports multiple cruise ships berthing simultaneously & overnight stays)
+  ships: [
+    {
+      id: "ship-1",
+      name: "Spectrum of the Seas",
+      berth: "Cầu Bến 01 - Cảng Quốc tế Cam Ranh",
+      arrivalDate: "",
+      arrivalTime: "07:00",
+      allAboardDate: "",
+      allAboardTime: "17:30",
+      departureDate: "",
+      departureTime: "18:00",
+      isOvernight: false,
+      overnightNote: {
+        vi: "Tàu cập cảng qua đêm — cầu thang lên xuống mở 24/24. Hành khách vui lòng mang theo thẻ tàu & hộ chiếu khi ra vào cảng.",
+        en: "Overnight port stay — 24/7 gangway access is available. Please carry your cruise card & passport when going ashore.",
+        zh: "游轮过夜停靠 — 舷梯24小时开放。上下岸请随身携带房卡与护照。",
+        kr: "1박 이상 정박 — 승선 통로(갱웨이)가 24시간 개방됩니다. 외출 시 선박 카드와 여권을 꼭 지참해 주세요."
+      }
+    }
+  ],
 
   // Emergency Broadcast Banner
   emergencyAlert: {
@@ -1573,6 +1605,60 @@ export const defaultConfig = {
       en: "Vietnamese phrase to show / play:",
       zh: "向当地人出示 / 朗读的越南语：",
       kr: "현지인에게 보여주거나 들려줄 베트남어:"
+    },
+    shipsInPortLabel: {
+      vi: "Tàu đang cập cảng",
+      en: "Ships in Port",
+      zh: "当前在港游轮",
+      kr: "현재 입항 선박"
+    },
+    selectYourShipLabel: {
+      vi: "Chọn tàu của bạn:",
+      en: "Select your ship:",
+      zh: "请选择您的游轮：",
+      kr: "탑승 선박을 선택하세요:"
+    },
+    overnightBadge: {
+      vi: "Cập cảng qua đêm",
+      en: "Overnight Stay",
+      zh: "过夜停靠",
+      kr: "야간 정박"
+    },
+    overnightNightsUnit: {
+      vi: "đêm",
+      en: "night(s)",
+      zh: "晚",
+      kr: "박"
+    },
+    sameDayCallBadge: {
+      vi: "Trong ngày",
+      en: "Same-Day Call",
+      zh: "当日停靠",
+      kr: "당일 기항"
+    },
+    shipArrivalLabel: {
+      vi: "Giờ cập",
+      en: "Arrival",
+      zh: "靠泊",
+      kr: "입항"
+    },
+    shipDepartureLabel: {
+      vi: "Giờ rời cảng",
+      en: "Departure",
+      zh: "离港",
+      kr: "출항"
+    },
+    countdownDays: {
+      vi: "Ngày",
+      en: "Days",
+      zh: "天",
+      kr: "일"
+    },
+    overnightGangwayTitle: {
+      vi: "Lưu ý tàu cập cảng qua đêm",
+      en: "Overnight Stay Notice",
+      zh: "过夜停靠须知",
+      kr: "야간 정박 안내"
     }
   }
 };
