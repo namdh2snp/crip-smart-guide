@@ -2,8 +2,12 @@ import React, { useState, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { submitSafetyReport } from '../../utils/storage';
-import { pickLocalized } from '../../utils/i18n';
-import { buildGoogleMapsEmbedUrl, buildDirectionsUrl } from '../../utils/maps';
+import { pickLocalized, localizeAddress } from '../../utils/i18n';
+import {
+  buildInboundPortRouteEmbedUrl,
+  buildInboundToPortUrl,
+  buildReturnToPortViaRouteUrl,
+} from '../../utils/maps';
 import {
   ShieldAlert,
   Phone,
@@ -500,7 +504,7 @@ export default function SafetySosPanel({ onOpenEmergency }) {
         </div>
       </div>
 
-      {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION */}
+      {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION (OFFICIAL INBOUND ROUTE) */}
       {config.sosDestination?.enabled !== false && (
         <div className="bg-white rounded-3xl overflow-hidden shadow-sm border-2 border-teal/40">
           <div className="bg-navy text-white px-5 py-3.5 flex items-center justify-between gap-2">
@@ -516,7 +520,7 @@ export default function SafetySosPanel({ onOpenEmergency }) {
           </div>
 
           <div className="p-4 space-y-3">
-            {/* Destination Name & Exact Address */}
+            {/* Destination Name & Localized Exact Address */}
             <div className="flex items-start space-x-2.5">
               <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0 mt-0.5">
                 <MapPin className="w-5 h-5 text-sos" />
@@ -525,16 +529,14 @@ export default function SafetySosPanel({ onOpenEmergency }) {
                 <h3 className="font-extrabold text-sm text-navy leading-snug">
                   {pickLocalized(config.sosDestination?.name, currentLang)}
                 </h3>
-                {config.sosDestination?.address && (
+                {localizeAddress(config.sosDestination?.address, currentLang) && (
                   <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">
-                    {config.sosDestination.address}
+                    {localizeAddress(config.sosDestination.address, currentLang)}
                   </p>
                 )}
-                {config.sosDestination?.lat && config.sosDestination?.lng && (
-                  <p className="text-[11px] font-mono text-slate-400 mt-0.5">
-                    GPS: {config.sosDestination.lat}, {config.sosDestination.lng}
-                  </p>
-                )}
+                <p className="text-[11px] font-mono text-teal-dark font-semibold mt-1">
+                  {t('sosRouteWaypointsNote', currentLang)}
+                </p>
               </div>
             </div>
 
@@ -561,34 +563,42 @@ export default function SafetySosPanel({ onOpenEmergency }) {
               </div>
             )}
 
-            {/* Embedded Live Google Map */}
-            <div className="rounded-2xl overflow-hidden border border-slate-200 h-48 sm:h-52 bg-slate-100">
+            {/* Embedded Live Google Map showing official inbound route (12.020253,109.215189 -> 11.882204,109.226772) */}
+            <div className="rounded-2xl overflow-hidden border border-slate-200 h-52 sm:h-56 bg-slate-100">
               <iframe
+                key={`sos-route-${currentLang}-${config.sosDestination?.entryLat}-${config.sosDestination?.lat}`}
                 title={pickLocalized(config.sosDestination?.name, currentLang) || 'SOS Safe Point Map'}
-                src={buildGoogleMapsEmbedUrl({
-                  lat: config.sosDestination?.lat,
-                  lng: config.sosDestination?.lng,
-                  address: config.sosDestination?.address,
-                  label: pickLocalized(config.sosDestination?.name, currentLang),
-                  zoom: 15,
-                })}
+                src={buildInboundPortRouteEmbedUrl(config.sosDestination, currentLang)}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 className="w-full h-full border-0"
               />
             </div>
 
-            {/* 1-Tap Turn-by-Turn Directions CTA */}
-            <a
-              href={buildDirectionsUrl(config.sosDestination)}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full bg-teal hover:bg-teal-dark active:scale-[0.99] text-white font-black text-xs sm:text-sm uppercase py-3 px-4 rounded-2xl shadow-md flex items-center justify-center space-x-2 transition-all min-h-[44px]"
-            >
-              <Navigation className="w-4 h-4 shrink-0" />
-              <span>{t('sosOpenDirectionsBtn', currentLang)}</span>
-              <ExternalLink className="w-4 h-4 shrink-0" />
-            </a>
+            {/* 1-Tap Official Route CTAs */}
+            <div className="space-y-2">
+              <a
+                href={buildInboundToPortUrl(config.sosDestination)}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full bg-teal hover:bg-teal-dark active:scale-[0.99] text-white font-black text-xs sm:text-sm uppercase py-3 px-4 rounded-2xl shadow-md flex items-center justify-center space-x-2 transition-all min-h-[44px]"
+              >
+                <Navigation className="w-4 h-4 shrink-0" />
+                <span>{t('sosRouteOverviewBtn', currentLang)}</span>
+                <ExternalLink className="w-4 h-4 shrink-0" />
+              </a>
+
+              <a
+                href={buildReturnToPortViaRouteUrl({ sosDest: config.sosDestination })}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full bg-navy hover:bg-navy-light active:scale-[0.99] text-white font-bold text-xs py-2.5 px-4 rounded-2xl shadow flex items-center justify-center space-x-2 transition-all min-h-[44px]"
+              >
+                <Crosshair className="w-4 h-4 text-teal-light shrink-0" />
+                <span>{t('sosNavigateFromHereBtn', currentLang)}</span>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              </a>
+            </div>
           </div>
         </div>
       )}

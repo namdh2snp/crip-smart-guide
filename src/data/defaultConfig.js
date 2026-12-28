@@ -275,7 +275,12 @@ export const defaultConfig = {
           },
           time: "1.5h",
           distanceFromPort: "~26 km",
-          address: "Đại lộ Nguyễn Tất Thành, Bãi Dài, Xã Cam Hải Đông, Huyện Cam Lâm, Khánh Hòa",
+          address: {
+            vi: "Đại lộ Nguyễn Tất Thành, Bãi Dài, Xã Cam Hải Đông, Huyện Cam Lâm, Khánh Hòa",
+            en: "Nguyen Tat Thanh Blvd, Bai Dai Beach, Cam Hai Dong, Cam Lam, Khanh Hoa",
+            zh: "越南庆和省甘林县甘海东社白戴海滩阮必成大道",
+            kr: "베트남 카인호아성 깜럼현 깜하이동 바이 다이 해변 응우옌떳타인 대로"
+          },
           lat: 12.0628,
           lng: 109.1932,
           mapUrl: "",
@@ -306,7 +311,12 @@ export const defaultConfig = {
           },
           time: "1.0h",
           distanceFromPort: "~16 km",
-          address: "388 Đường 3 Tháng 4, Phường Cam Linh, TP. Cam Ranh, Khánh Hòa",
+          address: {
+            vi: "388 Đường 3 Tháng 4, Phường Cam Linh, TP. Cam Ranh, Khánh Hòa",
+            en: "388 3 Thang 4 Street, Cam Linh Ward, Cam Ranh City, Khanh Hoa",
+            zh: "越南庆和省金兰市甘灵坊4月3日路388号",
+            kr: "베트남 카인호아성 깜라인시 깜린동 3월4일로 388번지"
+          },
           lat: 11.9082,
           lng: 109.1462,
           mapUrl: "",
@@ -355,7 +365,12 @@ export const defaultConfig = {
           },
           time: "1.5h",
           distanceFromPort: "~48 km",
-          address: "61 Đường Hai Tháng Tư, Phường Vĩnh Phước, TP. Nha Trang, Khánh Hòa",
+          address: {
+            vi: "61 Đường Hai Tháng Tư, Phường Vĩnh Phước, TP. Nha Trang, Khánh Hòa",
+            en: "61 Hai Thang Tu Street, Vinh Phuoc Ward, Nha Trang City, Khanh Hoa",
+            zh: "越南庆和省芽庄市永福坊4月2日路61号",
+            kr: "베트남 카인호아성 냐짱시 빈프억동 하이탕뜨로 61번지"
+          },
           lat: 12.2654,
           lng: 109.1954,
           mapUrl: "",
@@ -386,7 +401,12 @@ export const defaultConfig = {
           },
           time: "1.5h",
           distanceFromPort: "~47 km",
-          address: "Bến Chợ, Phường Vạn Thạnh, TP. Nha Trang, Khánh Hòa",
+          address: {
+            vi: "Bến Chợ, Phường Vạn Thạnh, TP. Nha Trang, Khánh Hòa",
+            en: "Ben Cho, Van Thanh Ward, Nha Trang City, Khanh Hoa",
+            zh: "越南庆和省芽庄市万盛坊集市码头（达姆市场）",
+            kr: "베트남 카인호아성 냐짱시 반타인동 벤쩌 (담 시장)"
+          },
           lat: 12.2564,
           lng: 109.1924,
           mapUrl: "",
@@ -435,7 +455,12 @@ export const defaultConfig = {
           },
           time: "2.5h",
           distanceFromPort: "~52 km",
-          address: "Tổ 19, Thôn Xuân Ngọc, Xã Vĩnh Ngọc, TP. Nha Trang, Khánh Hòa",
+          address: {
+            vi: "Tổ 19, Thôn Xuân Ngọc, Xã Vĩnh Ngọc, TP. Nha Trang, Khánh Hòa",
+            en: "Group 19, Xuan Ngoc Village, Vinh Ngoc Commune, Nha Trang City, Khanh Hoa",
+            zh: "越南庆和省芽庄市永玉社春玉村19组（I-Resort）",
+            kr: "베트남 카인호아성 냐짱시 빈응옥면 쑤언응옥 마을 19구역 (I-Resort)"
+          },
           lat: 12.2757,
           lng: 109.1667,
           mapUrl: "",
@@ -466,7 +491,12 @@ export const defaultConfig = {
           },
           time: "1.0h",
           distanceFromPort: "~46 km",
-          address: "22 Đường 23 Tháng 10, Phường Phương Sơn, TP. Nha Trang, Khánh Hòa",
+          address: {
+            vi: "22 Đường 23 Tháng 10, Phường Phương Sơn, TP. Nha Trang, Khánh Hòa",
+            en: "22 23 Thang 10 Street, Phuong Son Ward, Nha Trang City, Khanh Hoa",
+            zh: "越南庆和省芽庄市芳山坊10月23日路22号",
+            kr: "베트남 카인호아성 냐짱시 프엉선동 23월10일로 22번지"
+          },
           lat: 12.2508,
           lng: 109.1806,
           mapUrl: "",
@@ -578,31 +608,38 @@ export const defaultConfig = {
   returnPortCard: {
     title: "LÀM ƠN ĐƯA TÔI VỀ CẢNG QUỐC TẾ CAM RANH",
     portNameEn: "CAM RANH INTERNATIONAL PORT (CRIP)",
-    address: "Thôn Bình Lập, Xã Cam Lập, TP. Cam Ranh, Tỉnh Khánh Hòa",
-    driverNotice: "Tài xế taxi lưu ý: Đi vào khu Quân cảng Cam Ranh, hướng Cảng Quốc tế",
+    address: "Cảng Quốc tế Cam Ranh, Bán đảo Cam Ranh, TP. Cam Ranh, Tỉnh Khánh Hòa",
+    driverNotice: "Tài xế taxi lưu ý: Đi đúng tuyến quy định từ điểm đầu vào Bán đảo (12.020253, 109.215189) thẳng vào Cảng Quốc tế Cam Ranh (11.882204, 109.226772)",
     contactPhone: "+84 258 3858 888",
     securityPhone: "+84 912 345 678"
   },
 
-  // 7a. Admin-Configured SOS Guided Map Destination
+  // 7a. Admin-Configured SOS Guided Map Destination (Official Inbound Port Access Route)
   sosDestination: {
     enabled: true,
     name: {
-      vi: "Điểm Tập Kết & Trực Ban An Ninh Cảng (Cổng Kiểm Soát Số 2)",
-      en: "Port Security Assembly & Assistance Point (Security Gate 2)",
-      zh: "港口安全应急集合与援助点（2号安检门）",
-      kr: "항구 보안 긴급 집결 및 지원소 (제2검문소)"
+      vi: "Điểm Tập Kết & Trực Ban An Ninh — Cảng Quốc tế Cam Ranh",
+      en: "Port Security Assembly & Assistance Point — Cam Ranh International Port",
+      zh: "港口安全应急集合与援助点 — 金兰国际港",
+      kr: "항구 보안 긴급 집결 및 지원소 — 깜라인 국제항"
     },
-    address: "Thôn Bình Lập, Xã Cam Lập, TP. Cam Ranh, Tỉnh Khánh Hòa",
-    lat: 11.8328,
-    lng: 109.2054,
-    mapUrl: "",
+    address: {
+      vi: "Cảng Quốc tế Cam Ranh, Bán đảo Cam Ranh, TP. Cam Ranh, Tỉnh Khánh Hòa",
+      en: "Cam Ranh International Port, Cam Ranh Peninsula, Cam Ranh City, Khanh Hoa Province",
+      zh: "越南庆和省金兰市金兰半岛金兰国际港",
+      kr: "베트남 카인호아성 깜라인시 깜라인 반도 깜라인 국제항"
+    },
+    entryLat: 12.020253,
+    entryLng: 109.215189,
+    lat: 11.882204,
+    lng: 109.226772,
+    mapUrl: "https://www.google.com/maps/dir/12.020253,109.215189/11.882204,109.226772/@11.9425846,109.1573122,24837m/data=!3m2!1e3!4b1!4m6!4m5!1m1!4e1!1m1!4e1!3e0?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
     photoUrl: "/images/places/poi-shuttle.jpg",
     instructions: {
-      vi: "Khi cần hỗ trợ khẩn cấp hoặc quay lại điểm tập kết an toàn của Cảng, vui lòng bấm \"Mở bản đồ dẫn đường\" bên dưới để đi theo chỉ dẫn GPS trực tiếp về Cổng Kiểm Soát Số 2 / Trực ban An ninh Cảng (có nhân viên trực 24/7).",
-      en: "If you need emergency assistance or need to reach the Port's designated safe assembly point, tap \"Open Directions\" below for live GPS routing to Security Gate 2 / Port Security Duty Desk (staffed 24/7).",
-      zh: "如遇紧急情况或需前往港口指定安全集合点，请点击下方“打开地图导航”按钮，按实时 GPS 路线前往2号安检门/港口安全值班室（24小时值守）。",
-      kr: "긴급 지원이 필요하거나 항구 지정 안전 집결지로 이동해야 할 경우, 아래 \"길찾기 열기\" 버튼을 눌러 제2검문소(24시간 항구 보안 종합상황실)로 바로 안내받으세요."
+      vi: "Tất cả phương tiện đi từ bên ngoài vào Cảng Quốc tế Cam Ranh bắt buộc đi theo tuyến đường quy định từ điểm đầu vào Bán đảo (12.020253, 109.215189) thẳng tới Cảng (11.882204, 109.226772). Bấm nút dẫn đường bên dưới để mở đúng lộ trình chuẩn trên Google Maps.",
+      en: "All vehicles entering Cam Ranh International Port from outside must follow the official designated port access route from the peninsula gateway (12.020253, 109.215189) directly to the Port (11.882204, 109.226772). Tap the button below to launch the exact official route in Google Maps.",
+      zh: "所有从外部前往金兰国际港的车辆必须按照指定官方进港路线，从半岛入口点（12.020253, 109.215189）直达港口（11.882204, 109.226772）。请点击下方按钮在谷歌地图中打开标准路线。",
+      kr: "외부에서 깜라인 국제항으로 진입하는 모든 차량은 지정된 공식 진입 경로인 반도 진입점(12.020253, 109.215189)을 경유하여 항구(11.882204, 109.226772)로 직진해야 합니다. 아래 버튼을 눌러 구글 지도에서 공식 경로를 바로 확인하세요."
     }
   },
 
@@ -1482,6 +1519,60 @@ export const defaultConfig = {
       en: "Route Guidance",
       zh: "前往指引",
       kr: "이동 안내"
+    },
+    itineraryReturnPortBtn: {
+      vi: "Đường về lại Cảng CRIP (tuyến chuẩn)",
+      en: "Return to CRIP Port (Official Route)",
+      zh: "按官方路线返回金兰国际港",
+      kr: "공식 경로로 깜라인 국제항 복귀"
+    },
+    sosRouteOverviewBtn: {
+      vi: "Xem tuyến đường chuẩn từ ngoài vào Cảng",
+      en: "Open Official Port Access Route",
+      zh: "打开官方进港标准路线",
+      kr: "공식 항구 진입 경로 열기"
+    },
+    sosNavigateFromHereBtn: {
+      vi: "Dẫn đường từ vị trí tôi về Cảng (qua tuyến chuẩn)",
+      en: "Navigate from My Location (via Official Route)",
+      zh: "从当前位置按官方路线导航回港",
+      kr: "내 위치에서 공식 경로로 길찾기"
+    },
+    sosRouteWaypointsNote: {
+      vi: "Tuyến chuẩn vào cảng: Điểm đầu tuyến (12.020253, 109.215189) ➔ Cảng CRIP (11.882204, 109.226772)",
+      en: "Official Access Route: Entry Point (12.020253, 109.215189) ➔ CRIP Port (11.882204, 109.226772)",
+      zh: "官方进港路线：入口点 (12.020253, 109.215189) ➔ 金兰国际港 (11.882204, 109.226772)",
+      kr: "공식 진입 경로: 진입점 (12.020253, 109.215189) ➔ 깜라인 국제항 (11.882204, 109.226772)"
+    },
+    driverCardTitleLocalized: {
+      vi: "LÀM ƠN ĐƯA TÔI VỀ CẢNG QUỐC TẾ CAM RANH",
+      en: "PLEASE TAKE ME BACK TO CAM RANH INTERNATIONAL PORT",
+      zh: "请带我返回金兰国际港",
+      kr: "깜라인 국제항으로 데려다주세요"
+    },
+    driverCardAddressLocalized: {
+      vi: "Cảng Quốc tế Cam Ranh, Bán đảo Cam Ranh, TP. Cam Ranh, Tỉnh Khánh Hòa",
+      en: "Cam Ranh International Port, Cam Ranh Peninsula, Cam Ranh City, Khanh Hoa Province",
+      zh: "越南庆和省金兰市金兰半岛金兰国际港",
+      kr: "베트남 카인호아성 깜라인시 깜라인 반도 깜라인 국제항"
+    },
+    driverCardNoticeLocalized: {
+      vi: "Tài xế taxi lưu ý: Đi theo tuyến đường chuẩn vào Bán đảo Cam Ranh (qua 12.020253, 109.215189) thẳng tới Cảng Quốc tế Cam Ranh.",
+      en: "Driver note: Follow the official Cam Ranh Peninsula access road (via 12.020253, 109.215189) straight to Cam Ranh International Port.",
+      zh: "司机提示：请沿金兰半岛官方进港道路（经 12.020253, 109.215189）直达金兰国际港。",
+      kr: "기사님 안내: 깜라인 반도 공식 진입 도로(12.020253, 109.215189 경유)를 따라 깜라인 국제항으로 직진해 주세요."
+    },
+    driverCardVietnameseBoxLabel: {
+      vi: "Thẻ địa chỉ đưa tài xế xem:",
+      en: "Show this Vietnamese card to local taxi driver:",
+      zh: "请向当地出租车司机出示以下越南语：",
+      kr: "현지 택시 기사님께 보여줄 베트남어 안내:"
+    },
+    phraseVietnameseLabel: {
+      vi: "Câu tiếng Việt:",
+      en: "Vietnamese phrase to show / play:",
+      zh: "向当地人出示 / 朗读的越南语：",
+      kr: "현지인에게 보여주거나 들려줄 베트남어:"
     }
   }
 };

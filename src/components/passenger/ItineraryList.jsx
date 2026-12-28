@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatDurationLabel, pickLocalized } from '../../utils/i18n';
+import { formatDurationLabel, pickLocalized, localizeAddress } from '../../utils/i18n';
 import {
   buildGoogleMapsEmbedUrl,
   buildDirectionsUrl,
   buildItineraryRouteUrl,
+  buildReturnToPortViaRouteUrl,
+  buildInboundToPortUrl,
 } from '../../utils/maps';
 import {
   Compass,
@@ -21,6 +23,7 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Info,
+  Anchor,
 } from 'lucide-react';
 
 export default function ItineraryList() {
@@ -44,6 +47,7 @@ export default function ItineraryList() {
   const stops = currentItinerary?.stops || [];
   const focusedStop = stops[mapFocusStopIdx] || stops[0] || null;
   const fullRouteUrl = buildItineraryRouteUrl(stops, config.sosDestination);
+  const officialInboundPortUrl = buildInboundToPortUrl(config.sosDestination);
 
   const openStopModal = (stop) => {
     setSelectedStop(stop);
@@ -61,6 +65,8 @@ export default function ItineraryList() {
   const selectedImages = Array.isArray(selectedStop?.images)
     ? selectedStop.images.filter(Boolean)
     : [];
+
+  const selectedStopAddress = selectedStop ? localizeAddress(selectedStop.address, currentLang) : '';
 
   return (
     <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
@@ -156,18 +162,19 @@ export default function ItineraryList() {
                 })}
               </div>
 
-              {/* Interactive Embedded Map */}
+              {/* Interactive Embedded Map (localized via &hl) */}
               {focusedStop && (
                 <div className="relative w-full h-48 sm:h-56 bg-slate-200">
                   <iframe
-                    key={`${currentItinerary.id}-${mapFocusStopIdx}`}
+                    key={`${currentItinerary.id}-${mapFocusStopIdx}-${currentLang}`}
                     title={pickLocalized(focusedStop.name, currentLang)}
                     src={buildGoogleMapsEmbedUrl({
                       lat: focusedStop.lat,
                       lng: focusedStop.lng,
-                      address: focusedStop.address,
+                      address: localizeAddress(focusedStop.address, currentLang),
                       label: pickLocalized(focusedStop.name, currentLang),
                       zoom: 13,
+                      lang: currentLang,
                     })}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
@@ -176,8 +183,8 @@ export default function ItineraryList() {
                 </div>
               )}
 
-              {/* Open Full Multi-Stop Route CTA */}
-              <div className="p-2.5 bg-white border-t border-slate-200">
+              {/* Open Full Route & Official Return-to-Port Route Buttons */}
+              <div className="p-2.5 bg-white border-t border-slate-200 space-y-2">
                 <a
                   href={fullRouteUrl}
                   target="_blank"
@@ -187,6 +194,17 @@ export default function ItineraryList() {
                   <Navigation className="w-4 h-4 text-teal-light shrink-0" />
                   <span>{t('itineraryOpenFullRoute', currentLang)}</span>
                   <ExternalLink className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                </a>
+
+                <a
+                  href={officialInboundPortUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full bg-teal/10 hover:bg-teal/20 text-navy border border-teal/40 font-extrabold text-xs py-2 px-3 rounded-xl flex items-center justify-center space-x-1.5 transition-all min-h-[40px]"
+                >
+                  <Anchor className="w-3.5 h-3.5 text-teal shrink-0" />
+                  <span>{t('itineraryReturnPortBtn', currentLang)}</span>
+                  <ExternalLink className="w-3 h-3 text-teal-dark shrink-0" />
                 </a>
               </div>
             </div>
@@ -202,6 +220,7 @@ export default function ItineraryList() {
             {stops.map((stop, idx) => {
               const stopName = pickLocalized(stop.name, currentLang);
               const stopDesc = pickLocalized(stop.desc, currentLang);
+              const stopAddress = localizeAddress(stop.address, currentLang);
               const thumb = Array.isArray(stop.images) && stop.images[0] ? stop.images[0] : null;
               const imgCount = Array.isArray(stop.images) ? stop.images.filter(Boolean).length : 0;
 
@@ -266,11 +285,11 @@ export default function ItineraryList() {
                         </div>
                       </div>
 
-                      {/* Exact Address */}
-                      {stop.address && (
+                      {/* Localized Exact Address */}
+                      {stopAddress && (
                         <p className="text-[11px] font-semibold text-slate-600 flex items-start space-x-1 leading-snug">
                           <MapPin className="w-3.5 h-3.5 text-sos shrink-0 mt-0.5" />
-                          <span>{stop.address}</span>
+                          <span>{stopAddress}</span>
                         </p>
                       )}
 
@@ -304,7 +323,7 @@ export default function ItineraryList() {
         </div>
       )}
 
-      {/* Stop Detail Modal (Photo Gallery + Summary + Exact Address + Map) */}
+      {/* Stop Detail Modal (Photo Gallery + Summary + Localized Address + Map + Official Return Route) */}
       {selectedStop && (
         <div
           onClick={() => setSelectedStop(null)}
@@ -419,8 +438,8 @@ export default function ItineraryList() {
                 </p>
               </div>
 
-              {/* Exact Address + Copy + Directions */}
-              {selectedStop.address && (
+              {/* Localized Exact Address + Copy + Directions + Return to Port */}
+              {selectedStopAddress && (
                 <div className="bg-teal/5 rounded-2xl p-3.5 border border-teal/30 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start space-x-2 min-w-0">
@@ -430,13 +449,13 @@ export default function ItineraryList() {
                           {t('itineraryAddressLabel', currentLang)}
                         </span>
                         <p className="text-xs sm:text-sm font-bold text-navy leading-snug mt-0.5">
-                          {selectedStop.address}
+                          {selectedStopAddress}
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleCopyAddress(selectedStop.address)}
+                      onClick={() => handleCopyAddress(selectedStopAddress)}
                       className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal text-[11px] font-bold text-navy flex items-center space-x-1 shrink-0"
                     >
                       {copiedAddr ? (
@@ -453,16 +472,17 @@ export default function ItineraryList() {
                     </button>
                   </div>
 
-                  {/* Mini Embedded Map of this Stop */}
+                  {/* Mini Embedded Map of this Stop (localized via &hl) */}
                   <div className="w-full h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                     <iframe
                       title={`Map-${pickLocalized(selectedStop.name, currentLang)}`}
                       src={buildGoogleMapsEmbedUrl({
                         lat: selectedStop.lat,
                         lng: selectedStop.lng,
-                        address: selectedStop.address,
+                        address: selectedStopAddress,
                         label: pickLocalized(selectedStop.name, currentLang),
                         zoom: 15,
+                        lang: currentLang,
                       })}
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"
@@ -470,16 +490,33 @@ export default function ItineraryList() {
                     />
                   </div>
 
-                  <a
-                    href={buildDirectionsUrl(selectedStop)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full bg-navy hover:bg-navy-light text-white font-black text-xs py-3 px-4 rounded-xl flex items-center justify-center space-x-2 shadow transition-all min-h-[44px]"
-                  >
-                    <Navigation className="w-4 h-4 text-teal-light" />
-                    <span>{t('itineraryDirectionsBtn', currentLang)}</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-slate-300" />
-                  </a>
+                  <div className="space-y-2">
+                    <a
+                      href={buildDirectionsUrl(selectedStop)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full bg-navy hover:bg-navy-light text-white font-black text-xs py-3 px-4 rounded-xl flex items-center justify-center space-x-2 shadow transition-all min-h-[44px]"
+                    >
+                      <Navigation className="w-4 h-4 text-teal-light" />
+                      <span>{t('itineraryDirectionsBtn', currentLang)}</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-300" />
+                    </a>
+
+                    <a
+                      href={buildReturnToPortViaRouteUrl({
+                        fromLat: selectedStop.lat,
+                        fromLng: selectedStop.lng,
+                        sosDest: config.sosDestination,
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full bg-teal hover:bg-teal-dark text-white font-black text-xs py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 shadow transition-all min-h-[44px]"
+                    >
+                      <Anchor className="w-4 h-4" />
+                      <span>{t('itineraryReturnPortBtn', currentLang)}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
               )}
             </div>

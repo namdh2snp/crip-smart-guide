@@ -71,18 +71,43 @@ export function mergeWithDefault(parsed) {
     },
     currencyRates: { ...defaultConfig.currencyRates, ...(parsed.currencyRates || {}) },
     returnPortCard: { ...defaultConfig.returnPortCard, ...(parsed.returnPortCard || {}) },
-    sosDestination: {
-      ...defaultConfig.sosDestination,
-      ...(parsed.sosDestination || {}),
-      name: {
-        ...(defaultConfig.sosDestination?.name || {}),
-        ...(parsed.sosDestination?.name || {}),
-      },
-      instructions: {
-        ...(defaultConfig.sosDestination?.instructions || {}),
-        ...(parsed.sosDestination?.instructions || {}),
-      },
-    },
+    sosDestination: (() => {
+      const def = defaultConfig.sosDestination || {};
+      const parsedSos = parsed.sosDestination || {};
+      // Upgrade legacy guessed coordinates (11.8328, 109.2054) to official port inbound route
+      const isLegacyCoord =
+        Math.abs(Number(parsedSos.lat) - 11.8328) < 0.001 &&
+        Math.abs(Number(parsedSos.lng) - 109.2054) < 0.001;
+      const resolvedAddress =
+        parsedSos.address && typeof parsedSos.address === 'object'
+          ? { ...(def.address || {}), ...parsedSos.address }
+          : typeof parsedSos.address === 'string' && parsedSos.address.trim() && !isLegacyCoord
+          ? parsedSos.address
+          : def.address;
+      return {
+        ...def,
+        ...parsedSos,
+        entryLat: parsedSos.entryLat !== undefined ? parsedSos.entryLat : def.entryLat,
+        entryLng: parsedSos.entryLng !== undefined ? parsedSos.entryLng : def.entryLng,
+        lat: isLegacyCoord || parsedSos.lat === undefined ? def.lat : parsedSos.lat,
+        lng: isLegacyCoord || parsedSos.lng === undefined ? def.lng : parsedSos.lng,
+        mapUrl:
+          parsedSos.mapUrl && String(parsedSos.mapUrl).trim()
+            ? parsedSos.mapUrl
+            : def.mapUrl,
+        address: resolvedAddress,
+        name: {
+          ...(def.name || {}),
+          ...(parsedSos.name && typeof parsedSos.name === 'object' ? parsedSos.name : {}),
+        },
+        instructions: {
+          ...(def.instructions || {}),
+          ...(parsedSos.instructions && typeof parsedSos.instructions === 'object'
+            ? parsedSos.instructions
+            : {}),
+        },
+      };
+    })(),
     mapPois: (() => {
       if (!Array.isArray(parsed.mapPois)) return defaultConfig.mapPois;
       const defaultById = new Map((defaultConfig.mapPois || []).map((p) => [p.id, p]));
@@ -126,7 +151,17 @@ export function mergeWithDefault(parsed) {
                 ...defStop,
                 ...stop,
                 id: stop.id || defStop.id || `stop_${it.duration || itIdx}_${sIdx}`,
-                address: stop.address !== undefined ? stop.address : (defStop.address || ''),
+                address:
+                  stop.address && typeof stop.address === 'object'
+                    ? {
+                        ...(defStop.address && typeof defStop.address === 'object'
+                          ? defStop.address
+                          : {}),
+                        ...stop.address,
+                      }
+                    : typeof stop.address === 'string' && stop.address.trim()
+                    ? stop.address
+                    : defStop.address || '',
                 distanceFromPort:
                   stop.distanceFromPort !== undefined
                     ? stop.distanceFromPort

@@ -79,7 +79,12 @@ export default function Tab4Itinerary() {
       },
       time: '1.0h',
       distanceFromPort: '~20 km',
-      address: 'TP. Cam Ranh / TP. Nha Trang, Khánh Hòa',
+      address: {
+        vi: 'TP. Cam Ranh / TP. Nha Trang, Khánh Hòa',
+        en: 'Cam Ranh / Nha Trang City, Khanh Hoa',
+        zh: '越南庆和省金兰 / 芽庄市',
+        kr: '베트남 카인호아성 깜라인 / 냐짱시',
+      },
       lat: 12.2388,
       lng: 109.1967,
       mapUrl: '',
@@ -296,7 +301,10 @@ export default function Tab4Itinerary() {
                             {stop.name?.vi || 'Địa điểm chưa đặt tên'}
                           </p>
                           <p className="text-[11px] text-slate-500 truncate">
-                            {stop.address || 'Chưa nhập địa chỉ'} • {images.length} ảnh
+                            {(typeof stop.address === 'object'
+                              ? stop.address?.vi || stop.address?.en
+                              : stop.address) || 'Chưa nhập địa chỉ'}{' '}
+                            • {images.length} ảnh
                           </p>
                         </div>
                       </div>
@@ -345,49 +353,77 @@ export default function Tab4Itinerary() {
                           ))}
                         </div>
 
-                        {/* Address, Time, Distance, GPS, Custom Map URL */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <div className="sm:col-span-2">
+                        {/* Address 4 languages */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {LANGS.map(({ code, label }) => {
+                            const addrVal =
+                              typeof stop.address === 'object' && stop.address !== null
+                                ? stop.address[code] || ''
+                                : code === 'vi'
+                                ? stop.address || ''
+                                : '';
+                            return (
+                              <div key={`saddr-${code}`}>
+                                <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                                  Địa chỉ cụ thể ({label}):
+                                </label>
+                                <input
+                                  type="text"
+                                  value={addrVal}
+                                  onChange={(e) =>
+                                    updateStop(stopIdx, (s) => {
+                                      const base =
+                                        typeof s.address === 'object' && s.address !== null
+                                          ? { ...s.address }
+                                          : { vi: s.address || '', en: '', zh: '', kr: '' };
+                                      base[code] = e.target.value;
+                                      return { ...s, address: base };
+                                    })
+                                  }
+                                  placeholder={
+                                    code === 'vi'
+                                      ? 'VD: 61 Hai Tháng Tư, Vĩnh Phước, Nha Trang, Khánh Hòa'
+                                      : 'Address in ' + code.toUpperCase()
+                                  }
+                                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Time & Distance */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-                              Địa chỉ cụ thể:
+                              Thời gian tham quan:
                             </label>
                             <input
                               type="text"
-                              value={stop.address || ''}
+                              value={stop.time || ''}
                               onChange={(e) =>
-                                updateStop(stopIdx, (s) => ({ ...s, address: e.target.value }))
+                                updateStop(stopIdx, (s) => ({ ...s, time: e.target.value }))
                               }
-                              placeholder="VD: 61 Hai Tháng Tư, Vĩnh Phước, Nha Trang, Khánh Hòa"
+                              placeholder="1.5h"
                               className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
                             />
                           </div>
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-                              Thời gian / Khoảng cách:
+                              Khoảng cách từ cảng:
                             </label>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <input
-                                type="text"
-                                value={stop.time || ''}
-                                onChange={(e) =>
-                                  updateStop(stopIdx, (s) => ({ ...s, time: e.target.value }))
-                                }
-                                placeholder="1.5h"
-                                className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-navy"
-                              />
-                              <input
-                                type="text"
-                                value={stop.distanceFromPort || ''}
-                                onChange={(e) =>
-                                  updateStop(stopIdx, (s) => ({
-                                    ...s,
-                                    distanceFromPort: e.target.value,
-                                  }))
-                                }
-                                placeholder="~26 km"
-                                className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-teal-dark"
-                              />
-                            </div>
+                            <input
+                              type="text"
+                              value={stop.distanceFromPort || ''}
+                              onChange={(e) =>
+                                updateStop(stopIdx, (s) => ({
+                                  ...s,
+                                  distanceFromPort: e.target.value,
+                                }))
+                              }
+                              placeholder="~26 km"
+                              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-teal-dark"
+                            />
                           </div>
                         </div>
 

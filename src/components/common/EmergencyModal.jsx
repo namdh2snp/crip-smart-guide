@@ -1,8 +1,11 @@
 import React from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { pickLocalized } from '../../utils/i18n';
-import { buildDirectionsUrl } from '../../utils/maps';
+import { pickLocalized, localizeAddress } from '../../utils/i18n';
+import {
+  buildInboundToPortUrl,
+  buildReturnToPortViaRouteUrl,
+} from '../../utils/maps';
 import { X, Phone, MapPin, ShieldAlert, Car, Navigation, ExternalLink } from 'lucide-react';
 
 export default function EmergencyModal({ isOpen, onClose }) {
@@ -14,6 +17,18 @@ export default function EmergencyModal({ isOpen, onClose }) {
   const card = config.returnPortCard || {};
   const sosDest = config.sosDestination || {};
   const contacts = config.emergencyContacts || [];
+
+  const isVi = currentLang === 'vi';
+  const primaryTitle = isVi
+    ? card.title || t('driverCardTitleLocalized', 'vi')
+    : t('driverCardTitleLocalized', currentLang);
+  const primaryAddress = isVi
+    ? card.address || t('driverCardAddressLocalized', 'vi')
+    : localizeAddress(sosDest.address || card.address, currentLang) ||
+      t('driverCardAddressLocalized', currentLang);
+  const primaryNotice = isVi
+    ? card.driverNotice || t('driverCardNoticeLocalized', 'vi')
+    : t('driverCardNoticeLocalized', currentLang);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 animate-fadeIn">
@@ -36,37 +51,50 @@ export default function EmergencyModal({ isOpen, onClose }) {
         </div>
 
         <div className="p-4 space-y-5">
-          {/* GIANT DRIVER CARD FOR TAXI (Vietnamese text intentionally kept for local Vietnamese drivers) */}
+          {/* RETURN TO PORT CARD */}
           <div className="bg-yellow-50 border-2 border-yellow-400 rounded-2xl p-4 shadow-inner text-center">
             <span className="inline-block bg-yellow-400 text-yellow-950 text-xs font-black uppercase px-2.5 py-1 rounded-md mb-2">
               {t('showToDriver', currentLang)}
             </span>
-            {currentLang !== 'vi' && (
-              <p className="text-[11px] font-semibold text-amber-900/90 mb-2 leading-snug">
-                {t('driverCardMeaning', currentLang)}
-              </p>
-            )}
-            <h3 className="text-xl sm:text-2xl font-black text-navy leading-tight mb-3">
-              {card.title || "LÀM ƠN ĐƯA TÔI VỀ CẢNG QUỐC TẾ CAM RANH"}
+
+            {/* Passenger's Own Language Primary Title */}
+            <h3 className="text-lg sm:text-xl font-black text-navy leading-tight mb-3">
+              {primaryTitle}
             </h3>
 
+            {/* Localized Port Address & Official Route Note */}
             <div className="bg-white p-3 rounded-xl border border-yellow-200 text-left space-y-2 mb-3">
               <div className="flex items-start space-x-2 text-slate-800">
                 <MapPin className="w-5 h-5 text-sos shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-sm text-navy">{card.portNameEn}</p>
-                  <p className="text-xs text-slate-600 mt-0.5">{card.address}</p>
+                  <p className="font-bold text-sm text-navy">
+                    {card.portNameEn || 'CAM RANH INTERNATIONAL PORT (CRIP)'}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">{primaryAddress}</p>
                 </div>
               </div>
 
-              {card.driverNotice && (
+              {primaryNotice && (
                 <div className="flex items-start space-x-2 text-amber-800 bg-amber-50 p-2 rounded-lg text-xs">
                   <Car className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-                  <p className="font-semibold">{card.driverNotice}</p>
+                  <p className="font-semibold">{primaryNotice}</p>
+                </div>
+              )}
+
+              {/* Dedicated Vietnamese Card Sub-Box ONLY when passenger uses EN/ZH/KR so local Vietnamese drivers can read it */}
+              {!isVi && (
+                <div className="bg-slate-900 text-white p-2.5 rounded-xl space-y-1 text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-teal-light">
+                    {t('driverCardVietnameseBoxLabel', currentLang)}
+                  </p>
+                  <p className="text-sm font-black tracking-tight">
+                    {card.title || 'LÀM ƠN ĐƯA TÔI VỀ CẢNG QUỐC TẾ CAM RANH'}
+                  </p>
                 </div>
               )}
             </div>
 
+            {/* Direct Phone Buttons */}
             <div className="flex flex-col sm:flex-row gap-2">
               {card.contactPhone && (
                 <a
@@ -88,20 +116,30 @@ export default function EmergencyModal({ isOpen, onClose }) {
               )}
             </div>
 
-            {/* Admin-Defined SOS Guided Map Direct Link */}
+            {/* Official Inbound Route to Port Buttons */}
             {sosDest.enabled !== false && (
-              <a
-                href={buildDirectionsUrl(sosDest)}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-2.5 w-full bg-teal hover:bg-teal-dark text-white font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow transition-all"
-              >
-                <Navigation className="w-4 h-4 shrink-0" />
-                <span className="truncate">
-                  {t('sosOpenDirectionsBtn', currentLang)} — {pickLocalized(sosDest.name, currentLang)}
-                </span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              </a>
+              <div className="mt-2.5 space-y-2">
+                <a
+                  href={buildInboundToPortUrl(sosDest)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full bg-teal hover:bg-teal-dark text-white font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow transition-all"
+                >
+                  <Navigation className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{t('sosRouteOverviewBtn', currentLang)}</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+                <a
+                  href={buildReturnToPortViaRouteUrl({ sosDest })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full bg-white hover:bg-slate-50 text-navy border border-teal/50 font-extrabold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center space-x-1.5 transition-all"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-teal shrink-0" />
+                  <span className="truncate">{t('sosNavigateFromHereBtn', currentLang)}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </div>
             )}
           </div>
 
@@ -113,7 +151,7 @@ export default function EmergencyModal({ isOpen, onClose }) {
             </h4>
             <div className="space-y-2">
               {contacts.map((contact, idx) => {
-                const roleText = contact.role?.[currentLang] || contact.role?.en || contact.role?.vi;
+                const roleText = pickLocalized(contact.role, currentLang);
                 return (
                   <div
                     key={contact.id || idx}

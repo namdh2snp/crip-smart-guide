@@ -1,7 +1,7 @@
 # Tiến độ Dự án: CRIP Smart Guide
 
 **Cẩm nang Thông minh Cảng Quốc tế Cam Ranh (Cam Ranh International Port - Smart Guide)**  
-Cập nhật lần cuối: `2026-12-22` | Trạng thái tổng thể: **Hoàn thành 30/30 tác vụ (Phase 1 – Phase 5) • Đã nâng cấp Supabase Cloud + Realtime đa thiết bị, giao diện Hành khách 8 Tab, Bảo mật Mã PIN `/admin`, Đa ngôn ngữ toàn diện VI/EN/ZH/KR & Deploy tự động Vercel**
+Cập nhật lần cuối: `2026-12-28` | Trạng thái tổng thể: **Hoàn thành 30/30 tác vụ (Phase 1 – Phase 5) • Đã nâng cấp Supabase Cloud + Realtime đa thiết bị, giao diện Hành khách 8 Tab, Bảo mật Mã PIN `/admin`, Đa ngôn ngữ toàn diện VI/EN/ZH/KR, Chatbot AI, Bản đồ POI/Lịch trình/SOS theo tuyến đường quy định & Deploy tự động Vercel**
 
 ---
 
@@ -195,8 +195,15 @@ npm run preview
 - **Trình chỉnh sửa trực tiếp Icon & Ảnh thực tế ngay trên trang Quản trị (`/admin`)**:
   - Xây dựng trình chỉnh sửa ảnh tương tác trên Canvas `src/components/admin/AdminImageEditorModal.jsx` (kéo căn khung, thu phóng 100%–300%, xoay trái/phải 90°, lật ngang; khung cắt tròn 1:1 cho Icon bản đồ và khung 16:9 cho Ảnh thực tế).
   - Nâng cấp `Tab3MapPoi.jsx` & `TerminalMap.jsx`: chỉnh trực tiếp **màu nền/viền Icon** (8 màu + bảng màu tự do), **kích thước Icon** (`Nhỏ`/`Vừa`/`Lớn`), **chụp Camera / tải ảnh / cắt tròn Icon**, **quản lý nhiều ảnh thực tế cho mỗi POI** (chụp Camera, tải ảnh + cắt sửa, chọn nhanh từ 12 ảnh mẫu có sẵn, đặt ảnh chính, xóa) cùng **khung xem trước thẻ hành khách trực tiếp** và nút Lưu nhanh ngay đầu trang.
-  - Tích hợp chụp Camera & cắt/xoay ảnh trực tiếp bằng `AdminImageEditorModal` vào cả `Tab4Itinerary.jsx` và `Tab6Emergency.jsx`.
+  - Tích hợp chụp Camera & cắt/xoay ảnh trực tiếp bằng `AdminImageEditorModal` vào cả `Tab4Itinerary.jsx` và `Tab6Emergency.jsx` (`643f759`).
 
-
-
-
+### 2026-12-28
+- **Rà soát triệt để đa ngôn ngữ (`VI` / `EN` / `ZH` / `KR`) & Chuẩn hóa tuyến đường đi từ ngoài vào Cảng Quốc tế Cam Ranh**:
+  - **Đa ngôn ngữ toàn diện không còn chuỗi tiếng Việt sót ở `EN/ZH/KR`**:
+    - Bổ sung `localizeAddress` & `romanizeVietnamese` trong `src/utils/i18n.js`, chuyển toàn bộ địa chỉ 6 điểm tham quan và `sosDestination.address` sang đa ngôn ngữ 4 thứ tiếng trong `defaultConfig.js`, `ItineraryList.jsx`, `SafetySosPanel.jsx`, `Tab4Itinerary.jsx` và `Tab6Emergency.jsx`.
+    - Chuẩn hóa `EmergencyModal.jsx` hiển thị tiêu đề, địa chỉ cảng và lời nhắc theo đúng ngôn ngữ hành khách đang chọn; tách riêng khung tiếng Việt có gắn nhãn rõ ràng để đưa cho tài xế taxi Việt Nam khi dùng `EN/ZH/KR`.
+    - Gắn tham số ngôn ngữ `&hl=` (`vi`, `en`, `zh-CN`, `ko`) cho toàn bộ khung nhúng Google Maps trong `src/utils/maps.js`; bản địa hóa cảnh báo Web Speech API trong `src/utils/speech.js` và nhãn tiếng Việt trong `PhraseCards.jsx`.
+  - **Cập nhật tuyến đường quy định từ bên ngoài vào Cảng Quốc tế Cam Ranh**:
+    - Chuẩn hóa tọa độ điểm đầu vào Bán đảo (`12.020253, 109.215189`) và tọa độ Cảng Quốc tế Cam Ranh (`11.882204, 109.226772`) cùng đường link tuyến đường chính thức trong `src/utils/maps.js`, `src/data/defaultConfig.js` và tự động nâng cấp dữ liệu tọa độ cũ trong `src/utils/storage.js`.
+    - Nâng cấp bản đồ nhúng & nút dẫn đường tại `SafetySosPanel.jsx`, `EmergencyModal.jsx`, `ItineraryList.jsx` (lộ trình đi & về cảng bắt buộc đi qua điểm đầu vào `12.020253, 109.215189`) và hỗ trợ cấu hình đầy đủ điểm đầu vào/điểm đến trên `Tab6Emergency.jsx`.
+    - Nâng phiên bản cache PWA `public/sw.js` lên `crip-smart-guide-v5`.

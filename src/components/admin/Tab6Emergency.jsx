@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
-import { buildGoogleMapsEmbedUrl } from '../../utils/maps';
+import { buildInboundPortRouteEmbedUrl } from '../../utils/maps';
 import AdminImageEditorModal from './AdminImageEditorModal';
 import {
   Save,
@@ -280,82 +280,140 @@ export default function Tab6Emergency() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-              Địa chỉ cụ thể địa điểm SOS:
+        {/* 4-Language Address */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {LANGS.map(({ code, label }) => {
+            const addrVal =
+              typeof sosDest.address === 'object'
+                ? sosDest.address?.[code] || ''
+                : code === 'vi'
+                ? sosDest.address || ''
+                : '';
+            return (
+              <div key={`sos-addr-${code}`}>
+                <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                  Địa chỉ cụ thể ({label}):
+                </label>
+                <input
+                  type="text"
+                  value={addrVal}
+                  onChange={(e) => {
+                    const prevObj =
+                      typeof sosDest.address === 'object'
+                        ? sosDest.address
+                        : { vi: sosDest.address || '' };
+                    setSosDest({
+                      ...sosDest,
+                      address: { ...prevObj, [code]: e.target.value },
+                    });
+                  }}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Route Waypoint (Entry from Outside) + Port Destination GPS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-teal/5 border border-teal/30 p-3.5 rounded-2xl">
+          <div>
+            <label className="block text-[11px] font-bold text-teal-dark mb-0.5">
+              Điểm đầu tuyến vào cảng — Vĩ độ (Entry Lat):
             </label>
             <input
-              type="text"
-              value={sosDest.address || ''}
-              onChange={(e) => setSosDest({ ...sosDest, address: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-navy"
+              type="number"
+              step="any"
+              value={sosDest.entryLat ?? 12.020253}
+              onChange={(e) =>
+                setSosDest({
+                  ...sosDest,
+                  entryLat: e.target.value === '' ? '' : Number(e.target.value),
+                })
+              }
+              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-teal-dark mb-0.5">
+              Điểm đầu tuyến vào cảng — Kinh độ (Entry Lng):
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={sosDest.entryLng ?? 109.215189}
+              onChange={(e) =>
+                setSosDest({
+                  ...sosDest,
+                  entryLng: e.target.value === '' ? '' : Number(e.target.value),
+                })
+              }
+              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-              Vĩ độ GPS (Latitude):
+              Điểm đích tại Cảng — Vĩ độ (Dest Lat):
             </label>
             <input
               type="number"
               step="any"
-              value={sosDest.lat ?? ''}
+              value={sosDest.lat ?? 11.882204}
               onChange={(e) =>
                 setSosDest({
                   ...sosDest,
                   lat: e.target.value === '' ? '' : Number(e.target.value),
                 })
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
+              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-              Kinh độ GPS (Longitude):
+              Điểm đích tại Cảng — Kinh độ (Dest Lng):
             </label>
-            <input
-              type="number"
-              step="any"
-              value={sosDest.lng ?? ''}
-              onChange={(e) =>
-                setSosDest({
-                  ...sosDest,
-                  lng: e.target.value === '' ? '' : Number(e.target.value),
-                })
-              }
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
-            />
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={handleCaptureGps}
-              disabled={gpsBusy}
-              className="w-full bg-teal/15 hover:bg-teal/25 text-navy border border-teal/40 font-extrabold text-xs py-2 px-3 rounded-xl flex items-center justify-center space-x-1.5"
-            >
-              {gpsBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin text-teal" />
-              ) : (
-                <Crosshair className="w-4 h-4 text-teal" />
-              )}
-              <span>Lấy GPS vị trí hiện tại</span>
-            </button>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                step="any"
+                value={sosDest.lng ?? 109.226772}
+                onChange={(e) =>
+                  setSosDest({
+                    ...sosDest,
+                    lng: e.target.value === '' ? '' : Number(e.target.value),
+                  })
+                }
+                className="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-navy"
+              />
+              <button
+                type="button"
+                onClick={handleCaptureGps}
+                disabled={gpsBusy}
+                title="Lấy tọa độ GPS hiện tại cho điểm đích"
+                className="bg-teal hover:bg-teal-dark text-white font-extrabold text-xs py-1.5 px-3 rounded-xl flex items-center space-x-1 shrink-0"
+              >
+                {gpsBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Crosshair className="w-3.5 h-3.5" />
+                )}
+                <span>GPS</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
-              Link Google Maps tùy chỉnh (tùy chọn — để trống tự dẫn theo GPS):
+              Link Google Maps tuyến đường vào cảng (ưu tiên mở trực tiếp):
             </label>
             <input
               type="text"
               value={sosDest.mapUrl || ''}
               onChange={(e) => setSosDest({ ...sosDest, mapUrl: e.target.value })}
-              placeholder="https://maps.google.com/..."
+              placeholder="https://www.google.com/maps/dir/12.020253,109.215189/11.882204,109.226772/..."
               className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-navy"
             />
           </div>
@@ -451,17 +509,11 @@ export default function Tab6Emergency() {
           ))}
         </div>
 
-        {/* Live Map Preview */}
-        <div className="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+        {/* Live Route Preview */}
+        <div className="rounded-2xl overflow-hidden border border-slate-200 h-48 bg-slate-100">
           <iframe
-            title="SOS Destination Preview"
-            src={buildGoogleMapsEmbedUrl({
-              lat: sosDest.lat,
-              lng: sosDest.lng,
-              address: sosDest.address,
-              label: sosDest.name?.vi,
-              zoom: 15,
-            })}
+            title="SOS Inbound Route Preview"
+            src={buildInboundPortRouteEmbedUrl(sosDest, 'vi')}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             className="w-full h-full border-0"

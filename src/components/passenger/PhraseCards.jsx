@@ -15,7 +15,7 @@ export default function PhraseCards() {
     setPlayingId(phrase.id);
     speakVietnamese(phrase.speechText || phrase.vietnamese, () => {
       setPlayingId(null);
-    });
+    }, currentLang);
   };
 
   return (
@@ -50,9 +50,16 @@ export default function PhraseCards() {
               <div>
                 {/* Meaning in tourist's language */}
                 {translatedMeaning && (
-                  <p className="text-xs font-bold text-slate-600 mb-1.5 line-clamp-2">
+                  <p className="text-xs sm:text-sm font-extrabold text-navy mb-2 leading-snug">
                     {translatedMeaning}
                   </p>
+                )}
+
+                {/* Clear label indicating this box is Vietnamese for locals */}
+                {currentLang !== 'vi' && (
+                  <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">
+                    {t('phraseVietnameseLabel', currentLang)}
+                  </span>
                 )}
 
                 {/* Giant Vietnamese Text (for showing to Vietnamese locals) */}

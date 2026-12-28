@@ -20,6 +20,17 @@ export function pickLocalized(field, lang = 'vi', fallback = '') {
   return fallback;
 }
 
+/**
+ * Strip Vietnamese diacritics to clean ASCII Latin when romanizing unknown Vietnamese place names
+ */
+export function romanizeVietnamese(text = '') {
+  return String(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
 const PORT_NAME_BY_LANG = {
   vi: 'Cảng Quốc tế Cam Ranh',
   en: 'Cam Ranh International Port',
@@ -46,7 +57,7 @@ export function localizeBerth(berth, lang = 'vi') {
   if (lang === 'vi') return berth;
 
   let text = String(berth);
-  text = text.replace(/Cầu\s*Bến\s*(\d+)/gi, (_, num) => {
+  text = text.replace(/(?:Cầu\s*Bến|Cầu\s*tàu|Bến\s*số|Bến)\s*(\d+)/gi, (_, num) => {
     const formatter = BERTH_LABEL_BY_LANG[lang] || BERTH_LABEL_BY_LANG.en;
     return formatter(num);
   });
@@ -54,7 +65,15 @@ export function localizeBerth(berth, lang = 'vi') {
     /Cảng\s*Quốc\s*tế\s*Cam\s*Ranh/gi,
     PORT_NAME_BY_LANG[lang] || PORT_NAME_BY_LANG.en
   );
-  return text;
+  text = text.replace(
+    /Cảng\s*Cam\s*Ranh/gi,
+    PORT_NAME_BY_LANG[lang] || PORT_NAME_BY_LANG.en
+  );
+  text = text.replace(
+    /Nhà\s*ga\s*hành\s*khách/gi,
+    lang === 'zh' ? '旅客航站楼' : lang === 'kr' ? '여객 터미널' : 'Passenger Terminal'
+  );
+  return lang === 'en' ? romanizeVietnamese(text) : text;
 }
 
 const GREEN_COLOR_BY_LANG = {
@@ -92,8 +111,11 @@ export function localizeTaxiCompany(company, lang = 'vi') {
   text = text.replace(/Taxi\s+Quốc\s+Tế\s+Cam\s+Ranh/gi, INTL_TAXI_BY_LANG[lang] || INTL_TAXI_BY_LANG.en);
   text = text.replace(/Taxi\s+Mai\s+Linh/gi, MAI_LINH_BY_LANG[lang] || MAI_LINH_BY_LANG.en);
   text = text.replace(/Màu\s+Xanh\s+Lá/gi, GREEN_COLOR_BY_LANG[lang] || GREEN_COLOR_BY_LANG.en);
-  text = text.replace(/Hãng\s+Taxi\s+Mới/gi, lang === 'zh' ? '新出租车公司' : lang === 'kr' ? '신규 택시 회사' : 'New Taxi Company');
-  return text;
+  text = text.replace(
+    /Hãng\s+Taxi\s+Mới/gi,
+    lang === 'zh' ? '新出租车公司' : lang === 'kr' ? '신규 택시 회사' : 'New Taxi Company'
+  );
+  return romanizeVietnamese(text);
 }
 
 const PER_TRIP_BY_LANG = {
@@ -104,7 +126,7 @@ const PER_TRIP_BY_LANG = {
 };
 
 /**
- * Localize taxi fare strings containing Vietnamese units such as "/ chuyến"
+ * Localize taxi fare strings containing Vietnamese units such as "/ chuyến", "/ lượt", "/ chiều"
  */
 export function localizeTaxiFare(fare, lang = 'vi') {
   if (!fare) return '';
@@ -113,7 +135,112 @@ export function localizeTaxiFare(fare, lang = 'vi') {
   }
   if (lang === 'vi') return fare;
 
-  return String(fare).replace(/\/\s*chuyến/gi, PER_TRIP_BY_LANG[lang] || PER_TRIP_BY_LANG.en);
+  let text = String(fare).replace(
+    /\/\s*(?:chuyến|lượt|chiều)/gi,
+    PER_TRIP_BY_LANG[lang] || PER_TRIP_BY_LANG.en
+  );
+  text = text.replace(
+    /trọn\s*gói/gi,
+    lang === 'zh' ? '一口价' : lang === 'kr' ? '정액' : 'Flat rate'
+  );
+  return romanizeVietnamese(text);
+}
+
+const KNOWN_ADDRESSES = [
+  {
+    match: /Bình\s*Lập.*Cam\s*Lập|Bán\s*đảo\s*Cam\s*Ranh|Cảng\s*Quốc\s*tế\s*Cam\s*Ranh/i,
+    i18n: {
+      vi: 'Cảng Quốc tế Cam Ranh, Bán đảo Cam Ranh, TP. Cam Ranh, Tỉnh Khánh Hòa',
+      en: 'Cam Ranh International Port, Cam Ranh Peninsula, Cam Ranh City, Khanh Hoa Province',
+      zh: '越南庆和省金兰市金兰半岛金兰国际港',
+      kr: '베트남 카인호아성 깜라인시 깜라인 반도 깜라인 국제항',
+    },
+  },
+  {
+    match: /Nguyễn\s*Tất\s*Thành.*Bãi\s*Dài/i,
+    i18n: {
+      vi: 'Đại lộ Nguyễn Tất Thành, Bãi Dài, Xã Cam Hải Đông, Huyện Cam Lâm, Khánh Hòa',
+      en: 'Nguyen Tat Thanh Blvd, Bai Dai Beach, Cam Hai Dong, Cam Lam, Khanh Hoa',
+      zh: '越南庆和省甘林县甘海东社白戴海滩阮必成大道',
+      kr: '베트남 카인호아성 깜럼현 깜하이동 바이 다이 해변 응우옌떳타인 대로',
+    },
+  },
+  {
+    match: /388.*3\s*Tháng\s*4|Cam\s*Linh.*Cam\s*Ranh/i,
+    i18n: {
+      vi: '388 Đường 3 Tháng 4, Phường Cam Linh, TP. Cam Ranh, Khánh Hòa',
+      en: '388 3 Thang 4 Street, Cam Linh Ward, Cam Ranh City, Khanh Hoa',
+      zh: '越南庆和省金兰市甘灵坊4月3日路388号',
+      kr: '베트남 카인호아성 깜라인시 깜린동 3월4일로 388번지',
+    },
+  },
+  {
+    match: /61.*Hai\s*Tháng\s*Tư|Vĩnh\s*Phước.*Nha\s*Trang/i,
+    i18n: {
+      vi: '61 Đường Hai Tháng Tư, Phường Vĩnh Phước, TP. Nha Trang, Khánh Hòa',
+      en: '61 Hai Thang Tu Street, Vinh Phuoc Ward, Nha Trang City, Khanh Hoa',
+      zh: '越南庆和省芽庄市永福坊4月2日路61号',
+      kr: '베트남 카인호아성 냐짱시 빈프억동 하이탕뜨로 61번지',
+    },
+  },
+  {
+    match: /Bến\s*Chợ.*Vạn\s*Thạnh/i,
+    i18n: {
+      vi: 'Bến Chợ, Phường Vạn Thạnh, TP. Nha Trang, Khánh Hòa',
+      en: 'Ben Cho, Van Thanh Ward, Nha Trang City, Khanh Hoa',
+      zh: '越南庆和省芽庄市万盛坊集市码头（达姆市场）',
+      kr: '베트남 카인호아성 냐짱시 반타인동 벤쩌 (담 시장)',
+    },
+  },
+  {
+    match: /Xuân\s*Ngọc.*Vĩnh\s*Ngọc/i,
+    i18n: {
+      vi: 'Tổ 19, Thôn Xuân Ngọc, Xã Vĩnh Ngọc, TP. Nha Trang, Khánh Hòa',
+      en: 'Group 19, Xuan Ngoc Village, Vinh Ngoc Commune, Nha Trang City, Khanh Hoa',
+      zh: '越南庆和省芽庄市永玉社春玉村19组（I-Resort）',
+      kr: '베트남 카인호아성 냐짱시 빈응옥면 쑤언응옥 마을 19구역 (I-Resort)',
+    },
+  },
+  {
+    match: /22.*23\s*Tháng\s*10|Phương\s*Sơn.*Nha\s*Trang/i,
+    i18n: {
+      vi: '22 Đường 23 Tháng 10, Phường Phương Sơn, TP. Nha Trang, Khánh Hòa',
+      en: '22 23 Thang 10 Street, Phuong Son Ward, Nha Trang City, Khanh Hoa',
+      zh: '越南庆和省芽庄市芳山坊10月23日路22号',
+      kr: '베트남 카인호아성 냐짱시 프엉선동 23월10일로 22번지',
+    },
+  },
+];
+
+/**
+ * Localize an address whether stored as { vi, en, zh, kr } or legacy Vietnamese string
+ */
+export function localizeAddress(address, lang = 'vi') {
+  if (!address) return '';
+  if (typeof address === 'object') {
+    return pickLocalized(address, lang, '');
+  }
+  if (lang === 'vi') return address;
+
+  const raw = String(address).trim();
+  for (const entry of KNOWN_ADDRESSES) {
+    if (entry.match.test(raw)) {
+      return entry.i18n[lang] || entry.i18n.en;
+    }
+  }
+
+  // Generic clean fallback without Vietnamese diacritics for custom Admin addresses
+  let text = raw
+    .replace(/Đại\s*lộ\s+/gi, lang === 'zh' ? '大道 ' : lang === 'kr' ? '대로 ' : 'Blvd ')
+    .replace(/Đường\s+/gi, '')
+    .replace(/Phường\s+/gi, lang === 'zh' ? '' : lang === 'kr' ? '' : 'Ward ')
+    .replace(/Xã\s+/gi, '')
+    .replace(/Thôn\s+/gi, '')
+    .replace(/Huyện\s+/gi, '')
+    .replace(/TP\.\s*/gi, '')
+    .replace(/Tỉnh\s+/gi, '');
+
+  return romanizeVietnamese(text);
 }
 
 /**
