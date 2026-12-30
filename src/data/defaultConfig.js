@@ -675,6 +675,27 @@ export const defaultConfig = {
     }
   },
 
+  // 7b. Direct SOS Live Chat Channel (Supabase Realtime + Telegram Auto-Notify + WhatsApp/Zalo 1-Tap)
+  sosChat: {
+    enabled: true,
+    whatsappNumber: "84912345678",
+    zaloNumber: "0912345678",
+    telegramNotifyEnabled: true,
+    dutyOfficerName: {
+      vi: "Trực ban An ninh Cảng CRIP (24/7)",
+      en: "CRIP Port Duty Officer (24/7)",
+      zh: "金兰国际港24小时值班安全员",
+      kr: "깜라인 국제항 24시간 당직 보안요원"
+    },
+    welcomeMessage: {
+      vi: "Xin chào! Bạn đang kết nối trực tiếp với Trực ban Cảng Quốc tế Cam Ranh. Hãy nhắn tin hoặc gửi vị trí GPS để chúng tôi hỗ trợ ngay lập tức.",
+      en: "Hello! You are connected directly to the Cam Ranh International Port Duty Officer. Send a message or share your GPS location for immediate assistance.",
+      zh: "您好！您已直接连线金兰国际港值班安全员。请发送消息或共享GPS位置，我们将立即为您提供协助。",
+      kr: "안녕하세요! 깜라인 국제항 당직 보안요원과 직접 연결되었습니다. 메시지나 GPS 위치를 보내주시면 즉시 도와드리겠습니다."
+    }
+  },
+  sosChatSessions: [],
+
   emergencyContacts: [
     {
       id: "sec",

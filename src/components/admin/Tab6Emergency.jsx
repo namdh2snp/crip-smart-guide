@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { buildInboundPortRouteEmbedUrl } from '../../utils/maps';
+import { triggerSosNotifyApi } from '../../utils/sosChat';
 import AdminImageEditorModal from './AdminImageEditorModal';
 import {
   Save,
@@ -13,6 +14,8 @@ import {
   Camera,
   Crop,
   Loader2,
+  MessageCircle,
+  Send,
 } from 'lucide-react';
 
 const clone = (val, fallback) => JSON.parse(JSON.stringify(val ?? fallback));
@@ -38,6 +41,9 @@ export default function Tab6Emergency() {
   const [returnCard, setReturnCard] = useState(() => clone(config.returnPortCard, {}));
   const [contacts, setContacts] = useState(() => clone(config.emergencyContacts, []));
   const [sosDest, setSosDest] = useState(() => clone(config.sosDestination, {}));
+  const [sosChat, setSosChat] = useState(() => clone(config.sosChat, {}));
+  const [tgTesting, setTgTesting] = useState(false);
+  const [tgTestResult, setTgTestResult] = useState(null);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -49,7 +55,31 @@ export default function Tab6Emergency() {
     setReturnCard(clone(config.returnPortCard, {}));
     setContacts(clone(config.emergencyContacts, []));
     setSosDest(clone(config.sosDestination, {}));
+    setSosChat(clone(config.sosChat, {}));
   }, [config]);
+
+  const handleTestTelegram = async () => {
+    setTgTesting(true);
+    setTgTestResult(null);
+    try {
+      const res = await triggerSosNotifyApi({ mode: 'test' });
+      if (res?.ok && res?.telegramSent) {
+        setTgTestResult({
+          ok: true,
+          text: 'Đã gửi tin nhắn kiểm tra tới Telegram thành công! Hãy kiểm tra điện thoại của bạn.',
+        });
+      } else {
+        setTgTestResult({
+          ok: false,
+          text:
+            res?.reason ||
+            'Chưa gửi được tin kiểm tra (hãy chắc chắn đã thêm TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID trong Vercel Environment Variables).',
+        });
+      }
+    } finally {
+      setTgTesting(false);
+    }
+  };
 
   const handleCaptureGps = () => {
     if (!('geolocation' in navigator)) return;
@@ -90,6 +120,7 @@ export default function Tab6Emergency() {
       returnPortCard: returnCard,
       emergencyContacts: contacts,
       sosDestination: sosDest,
+      sosChat,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -518,6 +549,158 @@ export default function Tab6Emergency() {
             referrerPolicy="no-referrer-when-downgrade"
             className="w-full h-full border-0"
           />
+        </div>
+      </div>
+
+      {/* 6.4 Direct SOS Live Chat, WhatsApp, Zalo & Telegram Auto-Alert */}
+      <div className="bg-white p-5 rounded-3xl border-2 border-teal/30 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
+            <MessageCircle className="w-4 h-4 text-teal" />
+            <span>6.4 KÊNH CHAT TRỰC TIẾP SOS, ZALO, WHATSAPP &amp; CẢNH BÁO TELEGRAM</span>
+          </h3>
+
+          <label className="inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sosChat.enabled !== false}
+              onChange={(e) => setSosChat({ ...sosChat, enabled: e.target.checked })}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all relative peer-checked:bg-teal" />
+            <span className="ml-2 text-xs font-bold text-slate-700">
+              {sosChat.enabled !== false ? 'Đang bật' : 'Đang tắt'}
+            </span>
+          </label>
+        </div>
+
+        <p className="text-xs text-slate-500">
+          Hành khách có thể nhắn trực tiếp trên web SOS (đồng bộ 2 chiều về Tab 8), tự động báo tức thì qua Telegram (miễn phí) hoặc bấm 1 chạm chuyển sang WhatsApp / Zalo trực ban.
+        </p>
+
+        {/* WhatsApp & Zalo Numbers */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-bold text-emerald-700 mb-1">
+              Số WhatsApp trực ban (mã quốc tế, không dấu +):
+            </label>
+            <input
+              type="text"
+              value={sosChat.whatsappNumber || ''}
+              onChange={(e) => setSosChat({ ...sosChat, whatsappNumber: e.target.value })}
+              placeholder="VD: 84912345678 (để trống để ẩn nút)"
+              className="w-full bg-emerald-50/50 border border-emerald-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-navy"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-blue-700 mb-1">
+              Số Zalo trực ban (SĐT Việt Nam):
+            </label>
+            <input
+              type="text"
+              value={sosChat.zaloNumber || ''}
+              onChange={(e) => setSosChat({ ...sosChat, zaloNumber: e.target.value })}
+              placeholder="VD: 0912345678 (để trống để ẩn nút)"
+              className="w-full bg-blue-50/50 border border-blue-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-navy"
+            />
+          </div>
+        </div>
+
+        {/* Telegram Auto-Notify Toggle & Live Test Button */}
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sosChat.telegramNotifyEnabled !== false}
+                onChange={(e) =>
+                  setSosChat({ ...sosChat, telegramNotifyEnabled: e.target.checked })
+                }
+                className="rounded text-teal focus:ring-teal"
+              />
+              <span className="text-xs font-extrabold text-navy">
+                Tự động báo tin nhắn SOS mới về Telegram (cấu hình TELEGRAM_BOT_TOKEN &amp; TELEGRAM_CHAT_ID trên Vercel)
+              </span>
+            </label>
+
+            <button
+              type="button"
+              onClick={handleTestTelegram}
+              disabled={tgTesting}
+              className="bg-navy hover:bg-navy-light disabled:opacity-50 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1.5 shadow-sm shrink-0"
+            >
+              {tgTesting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-teal" />
+              ) : (
+                <Send className="w-3.5 h-3.5 text-teal" />
+              )}
+              <span>{tgTesting ? 'Đang gửi thử...' : 'Gửi thử tin Telegram'}</span>
+            </button>
+          </div>
+
+          {tgTestResult && (
+            <p
+              className={`text-xs font-bold px-3 py-2 rounded-xl border ${
+                tgTestResult.ok
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              {tgTestResult.ok ? '✅ ' : '⚠️ '}
+              {tgTestResult.text}
+            </p>
+          )}
+        </div>
+
+        {/* Duty Officer Display Name (4 languages) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {LANGS.map(({ code, label }) => (
+            <div key={`sos-officer-${code}`}>
+              <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                Tên bộ phận trực ban ({label}):
+              </label>
+              <input
+                type="text"
+                value={sosChat.dutyOfficerName?.[code] || ''}
+                onChange={(e) =>
+                  setSosChat({
+                    ...sosChat,
+                    dutyOfficerName: {
+                      ...(sosChat.dutyOfficerName || {}),
+                      [code]: e.target.value,
+                    },
+                  })
+                }
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-navy"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Welcome Message (4 languages) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {LANGS.map(({ code, label }) => (
+            <div key={`sos-welcome-${code}`}>
+              <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                Lời chào mở đầu kênh Chat SOS ({label}):
+              </label>
+              <textarea
+                rows="2"
+                value={sosChat.welcomeMessage?.[code] || ''}
+                onChange={(e) =>
+                  setSosChat({
+                    ...sosChat,
+                    welcomeMessage: {
+                      ...(sosChat.welcomeMessage || {}),
+                      [code]: e.target.value,
+                    },
+                  })
+                }
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-xs text-slate-800"
+              />
+            </div>
+          ))}
         </div>
       </div>
 

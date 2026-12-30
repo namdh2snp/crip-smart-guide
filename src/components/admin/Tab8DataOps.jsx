@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
+import AdminSosChatInbox from './AdminSosChatInbox';
 import {
   getFeedbacks,
   exportConfig,
@@ -45,7 +46,7 @@ const STATUS_META = {
   resolved: { label: 'Đã xử lý', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
 };
 
-export default function Tab8DataOps() {
+export default function Tab8DataOps({ initialSessionId = '' }) {
   const { config, updateConfig, resetConfig } = useConfig();
   const [feedbacks, setFeedbacks] = useState([]);
   const [importStatus, setImportStatus] = useState('');
@@ -184,6 +185,9 @@ export default function Tab8DataOps() {
 
   return (
     <div className="space-y-6">
+      {/* 0. Realtime 2-Way SOS Live Chat Inbox */}
+      <AdminSosChatInbox initialSessionId={initialSessionId} />
+
       {/* 1. Realtime Safety Incident Reports (Photo + GPS) */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

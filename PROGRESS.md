@@ -221,6 +221,12 @@ npm run preview
     - Nâng cấp `PhraseCards.jsx`: chạm trực tiếp vào toàn bộ thẻ hoặc nút **Nghe / Dừng phát**, bổ sung chế độ **Phóng to toàn màn hình (Full Screen)** khổ lớn kèm nút phát âm để đưa trực tiếp cho tài xế/người bản địa xem, thay `window.alert()` bằng thông báo nội tuyến đa ngôn ngữ `VI/EN/ZH/KR`.
   - **Cập nhật Logo chính thức Cảng Quốc tế Cam Ranh (`TAN CANG - PETRO CAM RANH / CAM RANH INTERNATIONAL PORT`)**:
     - Xuất 2 bản tối ưu từ file gốc `DƯƠNG_BẢN_CHUYỂN_SẮC.png`: logo ngang sắc nét `public/images/crip-logo.png` (`1200×333`) và biểu tượng vuông `public/images/crip-icon.png` (`512×512`).
-    - Cập nhật hiển thị đồng bộ trên `Header.jsx` (khung nền trắng bo góc nổi bật trên thanh Navy), `AdminPage.jsx`, `AdminPinGate.jsx`, favicon + `apple-touch-icon` (`index.html`), icon PWA (`public/manifest.json`) và nâng cache `public/sw.js` lên `crip-smart-guide-v7`.
+    - Cập nhật hiển thị đồng bộ trên `Header.jsx` (khung nền trắng bo góc nổi bật trên thanh Navy), `AdminPage.jsx`, `AdminPinGate.jsx`, favicon + `apple-touch-icon` (`index.html`), icon PWA (`public/manifest.json`) và nâng cache `public/sw.js` lên `crip-smart-guide-v7` (`23e174b`).
+- **Triển khai Kênh Chat Trực Tiếp SOS 2 chiều (Supabase Realtime + Cảnh báo Telegram tự động + Nút chuyển nhanh WhatsApp/Zalo)**:
+  - Tạo schema SQL chuyên biệt `supabase/sos_chat.sql` (`sos_chat_sessions` & `sos_chat_messages`, bật Realtime & RLS) cùng tầng dữ liệu hai chế độ `src/utils/sosChat.js` (tự động dùng bảng riêng khi đã chạy SQL hoặc dự phòng tức thì trên `app_config.sosChatSessions`).
+  - Tạo Vercel Serverless Endpoint `api/sos-notify.js`: tự động bắn thông báo SOS kèm tên tàu, ngôn ngữ, GPS, link mở thẳng phiên chat `/admin?tab=dataops&session=...` về Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) và hỗ trợ tự động dịch 2 chiều 4 ngôn ngữ (khi có `GEMINI_API_KEY`) + nút gửi thử kiểm tra kết nối.
+  - Xây dựng giao diện hành khách `src/components/passenger/SosLiveChat.jsx` nhúng ngay trong Tab **An toàn & SOS** (`SafetySosPanel.jsx`): nhắn tin 2 chiều đa ngôn ngữ `VI/EN/ZH/KR`, câu mẫu khẩn cấp 1 chạm, đính kèm tọa độ GPS, và 2 nút mở thẳng **WhatsApp (`wa.me`)** / **Zalo (`zalo.me`)** điền sẵn nội dung + GPS.
+  - Bổ sung mục **6.4 Cấu hình Chat SOS, WhatsApp, Zalo & Kiểm tra Telegram** tại `Tab6Emergency.jsx`, **Hộp thư Chat SOS 2 chiều (`AdminSosChatInbox.jsx`)** tại đầu `Tab8DataOps.jsx`, hỗ trợ mở thẳng phiên chat qua query `?tab=dataops&session=...` tại `AdminPage.jsx`, cộng dồn huy hiệu tin nhắn chưa đọc tại `AdminTabs.jsx` và nâng cache PWA `public/sw.js` lên `v8`.
+
 
 

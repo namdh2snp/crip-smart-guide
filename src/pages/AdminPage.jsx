@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import AdminTabs from '../components/admin/AdminTabs';
+import { Link, useSearchParams } from 'react-router-dom';
+import AdminTabs, { ADMIN_TABS } from '../components/admin/AdminTabs';
 import AdminPinGate from '../components/admin/AdminPinGate';
 import Tab1Ship from '../components/admin/Tab1Ship';
 import Tab2Logistics from '../components/admin/Tab2Logistics';
@@ -29,8 +29,22 @@ import {
 } from '../utils/adminAuth';
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState('ship');
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const requestedSession = searchParams.get('session') || '';
+  const validTabIds = ADMIN_TABS.map((item) => item.id);
+
+  const [activeTab, setActiveTab] = useState(() =>
+    requestedTab && validTabIds.includes(requestedTab) ? requestedTab : 'ship'
+  );
   const { config, syncStatus, realtimeStatus, syncError } = useConfig();
+
+  useEffect(() => {
+    if (requestedTab && validTabIds.includes(requestedTab)) {
+      setActiveTab(requestedTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedTab]);
 
   const expectedPinHash = getEffectivePinHash(config);
   const pinLength = getEffectivePinLength(config);
@@ -169,7 +183,7 @@ export default function AdminPage() {
           {activeTab === 'phrases' && <Tab5Phrases />}
           {activeTab === 'emergency' && <Tab6Emergency />}
           {activeTab === 'dictionary' && <Tab7Dictionary />}
-          {activeTab === 'dataops' && <Tab8DataOps />}
+          {activeTab === 'dataops' && <Tab8DataOps initialSessionId={requestedSession} />}
           {activeTab === 'chatbot' && <Tab9Chatbot />}
         </div>
       </main>

@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { submitSafetyReport } from '../../utils/storage';
 import { pickLocalized, localizeAddress } from '../../utils/i18n';
 import { getSelectedShip } from '../../utils/ships';
+import SosLiveChat from './SosLiveChat';
 import {
   buildInboundPortRouteEmbedUrl,
   buildInboundToPortUrl,
@@ -504,6 +505,9 @@ export default function SafetySosPanel({ onOpenEmergency }) {
           )}
         </div>
       </div>
+
+      {/* 1A. KÊNH CHAT TRỰC TIẾP VỚI TRỰC BAN CẢNG (REALTIME + TELEGRAM + WHATSAPP/ZALO) */}
+      <SosLiveChat />
 
       {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION (OFFICIAL INBOUND ROUTE) */}
       {config.sosDestination?.enabled !== false && (
