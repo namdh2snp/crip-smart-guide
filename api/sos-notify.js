@@ -81,15 +81,36 @@ async function translateTextIfAvailable(text, targetLang) {
   }
 }
 
+function cleanEnvVal(val = '') {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+}
+
 async function sendTelegramHtml(htmlMessage) {
-  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  const rawChatIds = (process.env.TELEGRAM_CHAT_ID || '').trim();
+  const rawToken =
+    cleanEnvVal(process.env.TELEGRAM_BOT_TOKEN) ||
+    cleanEnvVal(process.env.VITE_TELEGRAM_BOT_TOKEN) ||
+    cleanEnvVal(process.env.TELEGRAM_TOKEN) ||
+    cleanEnvVal(process.env.TG_BOT_TOKEN);
+  const token = rawToken.replace(/^bot(?=\d+:)/i, '');
+
+  const rawChatIds =
+    cleanEnvVal(process.env.TELEGRAM_CHAT_ID) ||
+    cleanEnvVal(process.env.VITE_TELEGRAM_CHAT_ID) ||
+    cleanEnvVal(process.env.TELEGRAM_CHAT_IDS) ||
+    cleanEnvVal(process.env.TG_CHAT_ID);
 
   if (!token || !rawChatIds) {
+    const missing = [];
+    if (!token) missing.push('TELEGRAM_BOT_TOKEN');
+    if (!rawChatIds) missing.push('TELEGRAM_CHAT_ID');
+    const envName = process.env.VERCEL_ENV || 'unknown';
     return {
       sent: false,
       configured: false,
-      reason: 'Chưa cấu hình TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID trên Vercel.',
+      reason: `Máy chủ Vercel (môi trường: ${envName}) đang thiếu biến: ${missing.join(' và ')}. Hãy kiểm tra cột Environments đã tick "${envName}" và bấm Redeploy trên Vercel.`,
     };
   }
 
