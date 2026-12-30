@@ -9,10 +9,16 @@ export default function Header({ onOpenEmergency }) {
 
   return (
     <header className="sticky top-0 z-40 bg-navy text-white shadow-md border-b border-navy-light/40">
-      <div className="max-w-xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Logo */}
-        <div className="flex items-center space-x-2">
-          <img src="/images/crip-logo.svg" alt="CRIP Logo" className="h-9 w-auto" />
+      <div className="max-w-xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+        {/* Official CRIP Brand Logo */}
+        <div className="flex items-center shrink-0">
+          <div className="bg-white px-2 py-1 rounded-xl shadow-sm border border-white/80 flex items-center">
+            <img
+              src="/images/crip-logo.png"
+              alt="Cam Ranh International Port (CRIP)"
+              className="h-7 sm:h-8 w-auto object-contain"
+            />
+          </div>
         </div>
 
         {/* Actions: Lang Switcher & SOS */}

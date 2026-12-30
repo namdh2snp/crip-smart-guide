@@ -1,11 +1,12 @@
-const CACHE_NAME = 'crip-smart-guide-v6';
+const CACHE_NAME = 'crip-smart-guide-v7';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/crip-map.png',
-  '/images/crip-logo.svg',
+  '/images/crip-logo.png',
+  '/images/crip-icon.png',
   '/images/terminal-map.svg',
   '/images/places/bai-dai-beach.jpg',
   '/images/places/tu-van-pagoda.jpg',

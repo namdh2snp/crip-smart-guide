@@ -211,5 +211,16 @@ npm run preview
   - Xây dựng bộ tiện ích `src/utils/ships.js` (`getActiveShips`, `isShipOvernight`, `getStayNights`, `computeAllAboardCountdown`, `formatShortDate`) và mở rộng schema `ships[]` trong `defaultConfig.js` & `storage.js` (tương thích ngược hoàn toàn với `config.ship` cũ trên Supabase).
   - Nâng cấp `Tab1Ship.jsx`: thêm/xóa/đặt tàu chính cho **nhiều tàu cập cảng đồng thời** (chọn nhanh Cầu Bến 01 / Cầu Bến 02 / Khu neo đậu Tender), bật/tắt **Cập cảng qua đêm (Overnight)** với bộ chọn Ngày + Giờ (Cập cảng / All Aboard / Rời cảng), tự tính số đêm lưu trú, ghi chú qua đêm 4 ngôn ngữ và tách riêng khối Thời tiết chung của Cảng.
   - Nâng cấp `ShipStatusCard.jsx`: tự động hiển thị **bộ chuyển tàu 1 chạm** khi có từ 2 tàu trở lên (lưu lựa chọn theo thiết bị, tự đồng bộ tên tàu vào báo cáo `SafetySosPanel.jsx` và nhắc 60 phút riêng từng tàu), hiển thị huy hiệu **Cập cảng qua đêm**, lịch Cập/Rời kèm ngày, đồng hồ đếm ngược **4 ô (Ngày / Giờ / Phút / Giây)** chuẩn theo ngày giờ All Aboard và hộp lưu ý qua đêm 4 ngôn ngữ.
-  - Cập nhật Chatbot (`src/utils/chatbot.js`, `api/chat.js`) trả lời đầy đủ tất cả các tàu đang cập cảng + thông tin qua đêm, mở rộng `localizeBerth` (`i18n.js`) cho Khu neo đậu/Tender và nâng cache PWA `public/sw.js` lên `v6`.
+  - Cập nhật Chatbot (`src/utils/chatbot.js`, `api/chat.js`) trả lời đầy đủ tất cả các tàu đang cập cảng + thông tin qua đêm, mở rộng `localizeBerth` (`i18n.js`) cho Khu neo đậu/Tender và nâng cache PWA `public/sw.js` lên `v6` (`a317cad`).
+
+### 2026-12-30
+- **Khắc phục triệt để phát âm Thẻ nói (`PhraseCards`) trên mọi thiết bị & Cập nhật Logo chính thức Cảng Quốc tế Cam Ranh**:
+  - **Phát âm Thẻ nói 2 tầng ổn định (`api/tts.js`, `src/utils/speech.js`, `PhraseCards.jsx`)**:
+    - Tạo Vercel Serverless Endpoint `api/tts.js` (`GET /api/tts?text=...&lang=vi`) trả về luồng âm thanh MP3 giọng Việt chuẩn (cache 7 ngày), giúp phát âm mượt trên iOS Safari, Android Chrome, Zalo/WeChat/KakaoTalk và máy tính kể cả khi thiết bị khách du lịch chưa cài gói giọng đọc tiếng Việt.
+    - Viết lại `src/utils/speech.js` kích hoạt `Audio.play()` đồng bộ trong sự kiện chạm (tương thích chính sách autoplay của iOS Safari), tự động fallback sang Web Speech API đã khắc phục lỗi `cancel()` nuốt âm trên Chrome/Safari, ghim tham chiếu utterance chống GC, thêm bộ hẹn giờ giám sát (`startWatchdog` + `safetyTimer`) chống kẹt trạng thái *"Đang phát..."* và hàm `stopSpeech()`.
+    - Nâng cấp `PhraseCards.jsx`: chạm trực tiếp vào toàn bộ thẻ hoặc nút **Nghe / Dừng phát**, bổ sung chế độ **Phóng to toàn màn hình (Full Screen)** khổ lớn kèm nút phát âm để đưa trực tiếp cho tài xế/người bản địa xem, thay `window.alert()` bằng thông báo nội tuyến đa ngôn ngữ `VI/EN/ZH/KR`.
+  - **Cập nhật Logo chính thức Cảng Quốc tế Cam Ranh (`TAN CANG - PETRO CAM RANH / CAM RANH INTERNATIONAL PORT`)**:
+    - Xuất 2 bản tối ưu từ file gốc `DƯƠNG_BẢN_CHUYỂN_SẮC.png`: logo ngang sắc nét `public/images/crip-logo.png` (`1200×333`) và biểu tượng vuông `public/images/crip-icon.png` (`512×512`).
+    - Cập nhật hiển thị đồng bộ trên `Header.jsx` (khung nền trắng bo góc nổi bật trên thanh Navy), `AdminPage.jsx`, `AdminPinGate.jsx`, favicon + `apple-touch-icon` (`index.html`), icon PWA (`public/manifest.json`) và nâng cache `public/sw.js` lên `crip-smart-guide-v7`.
+
 

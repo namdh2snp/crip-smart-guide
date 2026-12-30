@@ -9,9 +9,9 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/images/crip-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/images/crip-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

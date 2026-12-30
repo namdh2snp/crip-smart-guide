@@ -1659,6 +1659,30 @@ export const defaultConfig = {
       en: "Overnight Stay Notice",
       zh: "过夜停靠须知",
       kr: "야간 정박 안내"
+    },
+    phraseStopButton: {
+      vi: "Dừng phát",
+      en: "Stop",
+      zh: "停止",
+      kr: "중지"
+    },
+    phraseFullscreenBtn: {
+      vi: "Phóng to",
+      en: "Full Screen",
+      zh: "全屏展示",
+      kr: "전체 화면"
+    },
+    phraseShowLocalHint: {
+      vi: "Đưa màn hình này cho tài xế hoặc người bản địa xem",
+      en: "Show this screen to the taxi driver or local staff",
+      zh: "请将此屏幕出示给司机或当地工作人员",
+      kr: "이 화면을 택시 기사님이나 현지인에게 보여주세요"
+    },
+    phraseAudioUnavailable: {
+      vi: "Thiết bị chưa bật âm thanh hoặc thiếu giọng đọc tiếng Việt — hãy bấm \"Phóng to\" để đưa trực tiếp cho người bản địa xem.",
+      en: "Audio playback is unavailable on this device — tap \"Full Screen\" to show the Vietnamese text directly.",
+      zh: "当前设备暂不支持语音播放 — 请点击“全屏展示”直接向当地人出示。",
+      kr: "이 기기에서 음성 재생이 지원되지 않습니다 — \"전체 화면\"을 눌러 현지인에게 직접 보여주세요."
     }
   }
 };

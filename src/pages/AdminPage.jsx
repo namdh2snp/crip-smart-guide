@@ -85,11 +85,18 @@ export default function AdminPage() {
               <ArrowLeft className="w-5 h-5 text-teal" />
               <span className="text-xs font-bold hidden sm:inline">Về App Khách</span>
             </Link>
-            <div className="flex items-center space-x-2 min-w-0">
-              <ShieldCheck className="w-6 h-6 text-teal shrink-0" />
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <div className="bg-white px-2 py-1 rounded-xl shadow-sm shrink-0 hidden xs:flex sm:flex items-center">
+                <img
+                  src="/images/crip-logo.png"
+                  alt="Cam Ranh International Port (CRIP)"
+                  className="h-6 sm:h-7 w-auto object-contain"
+                />
+              </div>
               <div className="min-w-0">
-                <h1 className="text-sm sm:text-base font-black tracking-tight text-white leading-tight truncate">
-                  TRUNG TÂM QUẢN TRỊ NỘI DUNG CRIP
+                <h1 className="text-sm sm:text-base font-black tracking-tight text-white leading-tight truncate flex items-center space-x-1">
+                  <ShieldCheck className="w-4 h-4 text-teal shrink-0 sm:hidden" />
+                  <span className="truncate">TRUNG TÂM QUẢN TRỊ NỘI DUNG CRIP</span>
                 </h1>
                 <p className="text-[10px] text-teal-light font-medium truncate">
                   Cảng Quốc tế Cam Ranh • 100% CMS-Driven Realtime Control
