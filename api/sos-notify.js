@@ -234,6 +234,8 @@ export default async function handler(req, res) {
   const language = String(body.language || 'en').trim();
   const shipName = String(body.shipName || '').trim();
   const passengerLabel = String(body.passengerLabel || '').trim();
+  const rawPriority = String(body.priority || 'normal').trim().toLowerCase();
+  const priority = ['urgent', 'high', 'normal'].includes(rawPriority) ? rawPriority : 'normal';
   const gps = body.gps && typeof body.gps === 'object' ? body.gps : null;
   const shouldNotifyTelegram = body.telegramNotifyEnabled !== false;
 
@@ -246,7 +248,7 @@ export default async function handler(req, res) {
     translatedText = await translateTextIfAvailable(text, 'vi');
   }
 
-  let telegramResult = { sent: false, configured: false, reason: 'Disabled by admin' };
+  let telegramResult = { sent: false, configured: false, reason: 'Cooldown or disabled' };
   if (shouldNotifyTelegram) {
     const siteUrl = resolveSiteUrl(req, body.origin);
     const replyUrl =
@@ -263,8 +265,23 @@ export default async function handler(req, res) {
           )}">${escapeHtml(`${gps.lat}, ${gps.lng}`)} (Mở Google Maps)</a>`
         : '';
 
+    const headerLine =
+      priority === 'urgent'
+        ? '🚨🚨 <b>[KHẨN CẤP CẤP ĐỘ 1 — SOS CẢNG CRIP]</b> 🚨🚨'
+        : priority === 'high'
+        ? '🟠 <b>[ƯU TIÊN CAO — SOS LIVE CHAT CRIP]</b>'
+        : '🆘 <b>[SOS LIVE CHAT — CẢNG QUỐC TẾ CAM RANH]</b>';
+
+    const priorityLine =
+      priority === 'urgent'
+        ? '⚡ <b>Mức độ:</b> KHẨN CẤP (Y tế / An ninh / Thất lạc)'
+        : priority === 'high'
+        ? '⚠️ <b>Mức độ:</b> Ưu tiên cao (Xe / Tàu / Taxi)'
+        : '';
+
     const lines = [
-      '🆘 <b>[SOS LIVE CHAT — CẢNG QUỐC TẾ CAM RANH]</b>',
+      headerLine,
+      priorityLine,
       shipName ? `🚢 <b>Tàu:</b> ${escapeHtml(shipName)}` : '',
       `🌐 <b>Ngôn ngữ khách:</b> ${escapeHtml(LANG_LABEL[language] || language.toUpperCase())}`,
       passengerLabel ? `👤 <b>Hành khách:</b> ${escapeHtml(passengerLabel)}` : '',
@@ -279,6 +296,7 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     ok: true,
+    priority,
     translatedText,
     telegramSent: telegramResult.sent,
     telegramConfigured: telegramResult.configured,

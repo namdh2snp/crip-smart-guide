@@ -7,6 +7,7 @@ import {
   getOrCreatePassengerSessionId,
   getSavedPassengerLabel,
   savePassengerLabel,
+  fetchSessionMeta,
   fetchSessionMessages,
   sendPassengerSosMessage,
   subscribeSessionMessages,
@@ -27,6 +28,8 @@ import {
   Check,
   User,
   X,
+  Clock,
+  UserCheck,
 } from 'lucide-react';
 
 const UI = {
@@ -108,6 +111,18 @@ const UI = {
     zh: '已送达港口值班室',
     kr: '항구 당직실로 전송됨',
   },
+  autoAckNotice: {
+    vi: 'Trực ban Cảng CRIP đã tiếp nhận yêu cầu của bạn và đang kết nối nhân viên hỗ trợ trong ít phút. Nếu khẩn cấp y tế hoặc an ninh, vui lòng bấm gọi ngay Hotline 24/7 phía trên.',
+    en: 'CRIP Port Duty Desk has received your request and is connecting a staff member shortly. For urgent medical or security emergencies, please tap the 24/7 Hotline above.',
+    zh: '金兰国际港值班室已收到您的求助，工作人员将尽快回复您。如遇紧急医疗或安全情况，请立即点击上方24小时急救热线。',
+    kr: '깜라인 국제항 당직실에서 요청을 접수했으며 곧 담당 직원이 답변드릴 예정입니다. 긴급 의료·보안 상황 시 상단 24시간 핫라인으로 바로 전화해 주세요.',
+  },
+  assistedByLabel: {
+    vi: 'Đang được hỗ trợ trực tiếp bởi Trực ban Cảng',
+    en: 'Port Duty Officer is currently assisting you',
+    zh: '港口值班人员正在为您一对一协助',
+    kr: '항구 당직 담당자가 실시간으로 지원 중입니다',
+  },
   youLabel: {
     vi: 'Bạn',
     en: 'You',
@@ -164,6 +179,7 @@ export default function SosLiveChat() {
   const sessionId = useMemo(() => getOrCreatePassengerSessionId(), []);
   const activeShip = getSelectedShip(config);
 
+  const [sessionMeta, setSessionMeta] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [passengerLabel, setPassengerLabel] = useState(() => getSavedPassengerLabel());
@@ -182,18 +198,20 @@ export default function SosLiveChat() {
   const quickPrompts = UI.quickPrompts[currentLang] || UI.quickPrompts.en;
 
   const refreshMessages = async () => {
-    const list = await fetchSessionMessages(sessionId, config);
+    const [list, meta] = await Promise.all([
+      fetchSessionMessages(sessionId, config),
+      fetchSessionMeta(sessionId, config),
+    ]);
     setMessages(list);
+    if (meta) setSessionMeta(meta);
   };
 
-  // Load initial messages & re-sync when app_config fallback updates
   useEffect(() => {
     if (!isEnabled) return;
     refreshMessages();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEnabled, sessionId, config.sosChatSessions]);
 
-  // Subscribe to Supabase dedicated table Realtime (when SQL tables are active)
   useEffect(() => {
     if (!isEnabled) return undefined;
     const unsub = subscribeSessionMessages(sessionId, () => {
@@ -242,7 +260,6 @@ export default function SosLiveChat() {
       savePassengerLabel(passengerLabel.trim());
     }
 
-    // Optimistic append for instant mobile feel
     const tempId = `temp_${Date.now()}`;
     const optimisticMsg = {
       id: tempId,
@@ -313,6 +330,10 @@ export default function SosLiveChat() {
     }
   };
 
+  const hasPassengerSent = messages.some((m) => m.sender === 'passenger');
+  const hasAdminReplied = messages.some((m) => m.sender === 'admin');
+  const isStaffAssigned = Boolean(sessionMeta?.assigned_to && String(sessionMeta.assigned_to).trim());
+
   if (!isEnabled) return null;
 
   return (
@@ -337,6 +358,14 @@ export default function SosLiveChat() {
       </div>
 
       <div className="p-4 space-y-3">
+        {/* Live Staff Assigned Indicator (when duty officer claims the chat) */}
+        {isStaffAssigned && (
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center space-x-1.5">
+            <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>{pick(UI.assistedByLabel)}</span>
+          </div>
+        )}
+
         {/* Optional Passenger Name / Cabin */}
         <div className="relative">
           <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
@@ -412,7 +441,6 @@ export default function SosLiveChat() {
                     {isPassenger ? msg.text : displayAdminText}
                   </p>
 
-                  {/* If admin replied in VI and we have a translation, show original subtle line */}
                   {!isPassenger &&
                     currentLang !== 'vi' &&
                     msg.translated_text &&
@@ -443,6 +471,14 @@ export default function SosLiveChat() {
               </div>
             );
           })}
+
+          {/* Reassuring Auto-Acknowledge Banner while waiting for duty staff during peak hours */}
+          {hasPassengerSent && !hasAdminReplied && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl px-3 py-2 text-[11px] font-semibold flex items-start space-x-2 leading-relaxed">
+              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+              <span>{pick(UI.autoAckNotice)}</span>
+            </div>
+          )}
         </div>
 
         {/* Quick SOS Starter Chips */}

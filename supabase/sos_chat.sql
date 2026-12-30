@@ -1,5 +1,6 @@
--- CRIP Smart Guide — SOS Live Chat Realtime Tables
--- Run this script once in Supabase Dashboard -> SQL Editor -> New query -> Run
+-- CRIP Smart Guide — SOS Live Chat Realtime Tables (v2: Multi-Passenger Triage & Staff Assignment)
+-- Safe to run on both fresh databases and existing databases (idempotent).
+-- Run in Supabase Dashboard -> SQL Editor -> New query -> Run
 
 -- 1. Passenger SOS Chat Sessions
 create table if not exists public.sos_chat_sessions (
@@ -8,11 +9,20 @@ create table if not exists public.sos_chat_sessions (
   language text default 'en',
   passenger_label text default '',
   status text default 'open',
+  priority text default 'normal',
+  assigned_to text default '',
   unread_admin integer default 0,
   last_message text default '',
   last_message_at timestamptz default now(),
   created_at timestamptz default now()
 );
+
+-- Safe incremental columns if table already existed from v1
+alter table public.sos_chat_sessions add column if not exists priority text default 'normal';
+alter table public.sos_chat_sessions add column if not exists assigned_to text default '';
+
+create index if not exists idx_sos_sessions_priority_time
+  on public.sos_chat_sessions (status, priority, last_message_at desc);
 
 -- 2. 2-Way SOS Chat Messages
 create table if not exists public.sos_chat_messages (
