@@ -675,12 +675,12 @@ export const defaultConfig = {
     }
   },
 
-  // 7b. Direct SOS Live Chat Channel (Supabase Realtime + Telegram Auto-Notify + WhatsApp/Zalo 1-Tap)
+  // 7b. Direct SOS Live Chat Channel (Supabase Realtime + Discord Auto-Notify + WhatsApp/Zalo 1-Tap)
   sosChat: {
     enabled: true,
     whatsappNumber: "84912345678",
     zaloNumber: "0912345678",
-    telegramNotifyEnabled: true,
+    discordNotifyEnabled: true,
     dutyOfficerName: {
       vi: "Trực ban An ninh Cảng CRIP (24/7)",
       en: "CRIP Port Duty Officer (24/7)",

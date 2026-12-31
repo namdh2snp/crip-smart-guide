@@ -281,7 +281,7 @@ export default function SosLiveChat({ compact = false } = {}) {
         language: currentLang,
         passengerLabel: passengerLabel.trim(),
         gps,
-        telegramNotifyEnabled: sosChatCfg.telegramNotifyEnabled !== false,
+        discordNotifyEnabled: sosChatCfg.discordNotifyEnabled !== false,
       });
 
       if (res?.message) {

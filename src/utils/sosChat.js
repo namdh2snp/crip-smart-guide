@@ -12,9 +12,9 @@ import { supabase, getConfig, saveConfig } from './storage';
 
 const SESSION_ID_KEY = 'CRIP_SOS_CHAT_SESSION_ID';
 const PASSENGER_LABEL_KEY = 'CRIP_SOS_PASSENGER_LABEL';
-const LAST_TG_NOTIFY_KEY = 'CRIP_SOS_LAST_TG_NOTIFY_MS';
+const LAST_DISCORD_NOTIFY_KEY = 'CRIP_SOS_LAST_DISCORD_NOTIFY_MS';
 const ADMIN_STAFF_NAME_KEY = 'CRIP_ADMIN_SOS_STAFF_NAME';
-const TELEGRAM_COOLDOWN_MS = 25 * 1000; // Prevent Telegram group flooding on rapid bursts
+const DISCORD_COOLDOWN_MS = 25 * 1000; // Prevent Discord channel flooding on rapid bursts
 
 let dedicatedTablesAvailable = null; // null = unknown, true = yes, false = fallback
 
@@ -271,15 +271,15 @@ export function savePassengerLabel(label = '') {
 }
 
 /**
- * Anti-spam cooldown helper: allow immediate Telegram alert for urgent messages or after 25s cooldown
+ * Anti-spam cooldown helper: allow immediate Discord alert for urgent messages or after 25s cooldown
  */
-function shouldSendTelegramNow(priority) {
+function shouldSendDiscordNow(priority) {
   if (priority === 'urgent') return true;
   try {
-    const lastMs = Number(localStorage.getItem(LAST_TG_NOTIFY_KEY) || 0);
+    const lastMs = Number(localStorage.getItem(LAST_DISCORD_NOTIFY_KEY) || 0);
     const now = Date.now();
-    if (!lastMs || now - lastMs >= TELEGRAM_COOLDOWN_MS) {
-      localStorage.setItem(LAST_TG_NOTIFY_KEY, String(now));
+    if (!lastMs || now - lastMs >= DISCORD_COOLDOWN_MS) {
+      localStorage.setItem(LAST_DISCORD_NOTIFY_KEY, String(now));
       return true;
     }
     return false;
@@ -368,7 +368,7 @@ export function buildZaloDirectUrl(phone) {
 
 export async function triggerSosNotifyApi(payload) {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return { ok: false, telegramSent: false, translatedText: '', reason: 'Offline' };
+    return { ok: false, discordSent: false, translatedText: '', reason: 'Offline' };
   }
   try {
     const controller = new AbortController();
@@ -387,11 +387,11 @@ export async function triggerSosNotifyApi(payload) {
     if (resp.ok && contentType.includes('application/json')) {
       return await resp.json();
     }
-    return { ok: false, telegramSent: false, translatedText: '', reason: `HTTP ${resp.status}` };
+    return { ok: false, discordSent: false, translatedText: '', reason: `HTTP ${resp.status}` };
   } catch (err) {
     return {
       ok: false,
-      telegramSent: false,
+      discordSent: false,
       translatedText: '',
       reason: err?.message || 'Network error',
     };
@@ -522,7 +522,7 @@ export async function fetchSessionMessages(sessionId, fallbackConfig = null) {
 }
 
 /**
- * Send a passenger SOS message -> triage priority -> cooldown-aware Telegram notify -> persist Realtime
+ * Send a passenger SOS message -> triage priority -> cooldown-aware Discord notify -> persist Realtime
  */
 export async function sendPassengerSosMessage({
   sessionId,
@@ -531,13 +531,13 @@ export async function sendPassengerSosMessage({
   language = 'en',
   passengerLabel = '',
   gps = null,
-  telegramNotifyEnabled = true,
+  discordNotifyEnabled = true,
 }) {
   const cleanText = String(text || '').trim();
   if (!cleanText) return { ok: false };
 
   const detectedPriority = classifySosPriority(cleanText);
-  const allowTelegram = telegramNotifyEnabled && shouldSendTelegramNow(detectedPriority);
+  const allowDiscord = discordNotifyEnabled && shouldSendDiscordNow(detectedPriority);
 
   const notifyRes = await triggerSosNotifyApi({
     mode: 'notify',
@@ -548,7 +548,7 @@ export async function sendPassengerSosMessage({
     passengerLabel,
     priority: detectedPriority,
     gps,
-    telegramNotifyEnabled: allowTelegram,
+    discordNotifyEnabled: allowDiscord,
   });
 
   const translatedText = notifyRes?.translatedText || '';

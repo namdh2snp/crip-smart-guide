@@ -506,7 +506,7 @@ export default function SafetySosPanel({ onOpenEmergency }) {
         </div>
       </div>
 
-      {/* 1A. KÊNH CHAT TRỰC TIẾP VỚI TRỰC BAN CẢNG (REALTIME + TELEGRAM + WHATSAPP/ZALO) */}
+      {/* 1A. KÊNH CHAT TRỰC TIẾP VỚI TRỰC BAN CẢNG (REALTIME + DISCORD + WHATSAPP/ZALO) */}
       <SosLiveChat />
 
       {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION (OFFICIAL INBOUND ROUTE) */}

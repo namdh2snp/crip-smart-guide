@@ -232,7 +232,11 @@ npm run preview
   - Tự động phân loại 3 mức độ ưu tiên 4 ngôn ngữ (`classifySosPriority`: 🚨 Khẩn cấp y tế/an ninh/thất lạc người → 🟠 Ưu tiên cao lỡ xe/taxi/hộ chiếu → 🔵 Thường), chống spam Telegram theo phiên 25 giây (riêng ca khẩn cấp báo ngay) và gắn tiêu đề mức độ ưu tiên trong `api/sos-notify.js`.
   - Nâng cấp `AdminSosChatInbox.jsx`: thanh nhận dạng ca trực nhiều nhân viên, nút **Nhận xử lý / Nhả ca** (`assigned_to`) chống trả lời trùng, thanh lọc nhanh (*Tất cả / 🚨 Khẩn cấp / Chưa đọc / Chưa nhận / Đang mở / Đã xử lý*), lọc theo **Tên tàu**, tìm kiếm nhanh, **6 câu trả lời mẫu 1 chạm soạn sẵn 4 ngôn ngữ (`VI/EN/ZH/KR`)**, và chuông báo Web Audio tự động cho tin mới.
   - Nâng cấp `SosLiveChat.jsx`: hiển thị thông báo tự động xác nhận tiếp nhận (Auto-Acknowledge 4 ngôn ngữ) khi khách đang chờ và huy hiệu trực tiếp khi đã có trực ban nhận xử lý; nâng cache `public/sw.js` lên `v9` (`451d0aa`).
-  - Tích hợp đồng bộ khung **Chat hỗ trợ trực tiếp SOS (`<SosLiveChat compact />`)** vào cả **Modal nút SOS đỏ (`EmergencyModal.jsx`)** bên cạnh Tab **An toàn & SOS (`SafetySosPanel.jsx`)**, dùng tên kênh Realtime riêng theo từng phiên mount trong `sosChat.js` để không xung đột khi mở song song và nâng cache `public/sw.js` lên `v10`.
+  - Tích hợp đồng bộ khung **Chat hỗ trợ trực tiếp SOS (`<SosLiveChat compact />`)** vào cả **Modal nút SOS đỏ (`EmergencyModal.jsx`)** bên cạnh Tab **An toàn & SOS (`SafetySosPanel.jsx`)**, dùng tên kênh Realtime riêng theo từng phiên mount trong `sosChat.js` để không xung đột khi mở song song và nâng cache `public/sw.js` lên `v10` (`b2426b4`).
+- **Chuyển đổi hoàn toàn kênh cảnh báo SOS từ Telegram sang Discord Webhook & Gỡ bỏ toàn bộ mã nguồn/cấu hình Telegram**:
+  - Viết lại `api/sos-notify.js` gửi thẻ **Discord Embed** phân màu trực quan theo mức độ ưu tiên (Đỏ `#E63946` + `@here` cho 🚨 Khẩn cấp, Vàng `#F59E0B` cho 🟠 Ưu tiên cao, Xanh ngọc `#00A896` cho 🆘 Thường) qua biến môi trường `DISCORD_WEBHOOK_URL` (hỗ trợ nhiều kênh phân tách bằng dấu phẩy), kèm dịch tiếng Việt tự động, link Google Maps GPS và link bấm 1 chạm mở thẳng phiên chat `/admin?tab=dataops&session=...`.
+  - Gỡ bỏ triệt để toàn bộ biến, hàm, giao diện và cấu hình liên quan tới Telegram tại `api/sos-notify.js`, `src/utils/sosChat.js`, `src/data/defaultConfig.js`, `src/utils/storage.js`, `src/components/passenger/SosLiveChat.jsx`, `src/components/passenger/SafetySosPanel.jsx`, `src/components/admin/Tab6Emergency.jsx` (thay bằng nút **Gửi thử tin Discord**) và `.env.example`; nâng cache PWA `public/sw.js` lên `v11`.
+
 
 
 

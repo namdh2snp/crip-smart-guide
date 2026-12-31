@@ -1,16 +1,15 @@
 /**
  * Vercel Serverless Function: POST /api/sos-notify
  *
- * Powers Option 3 SOS Live Chat notifications & optional 2-way AI translation:
- * - Sends instant formatted alerts to Telegram (personal chat or duty group) via TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID
+ * Powers SOS Live Chat instant Discord alerts & optional 2-way AI translation:
+ * - Sends rich color-coded Discord Embed alerts via DISCORD_WEBHOOK_URL (free, reliable in Vietnam)
  * - Optionally translates passenger messages into Vietnamese (or Admin replies into EN/ZH/KR) if GEMINI_API_KEY is set
  * - Supports Admin Tab 6 live test mode ({ mode: 'test' })
  *
  * Vercel Environment Variables:
- * - TELEGRAM_BOT_TOKEN : Bot token from @BotFather
- * - TELEGRAM_CHAT_ID   : Single chat ID or comma-separated list of chat IDs (personal + group)
- * - PUBLIC_SITE_URL    : Optional public URL (e.g. https://crip-smart-guide.vercel.app) for 1-tap reply link
- * - GEMINI_API_KEY     : Optional (already used by /api/chat) for automatic 4-language translation
+ * - DISCORD_WEBHOOK_URL : Discord Channel Webhook URL (supports comma-separated list for multiple channels)
+ * - PUBLIC_SITE_URL     : Optional public URL (e.g. https://crip-smart-guide.vercel.app) for 1-tap reply link
+ * - GEMINI_API_KEY      : Optional (already used by /api/chat) for automatic 4-language translation
  */
 
 const LANG_LABEL = {
@@ -27,11 +26,18 @@ const TARGET_LANG_NAME = {
   kr: 'Korean',
 };
 
-function escapeHtml(str = '') {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+const DISCORD_COLORS = {
+  urgent: 0xe63946, // CRIP SOS Red
+  high: 0xf59e0b,   // Amber High Priority
+  normal: 0x00a896, // CRIP Teal
+  test: 0x10b981,   // Emerald Success
+};
+
+function cleanEnvVal(val = '') {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
 }
 
 async function translateTextIfAvailable(text, targetLang) {
@@ -81,75 +87,58 @@ async function translateTextIfAvailable(text, targetLang) {
   }
 }
 
-function cleanEnvVal(val = '') {
-  return String(val || '')
-    .trim()
-    .replace(/^['"]+|['"]+$/g, '')
-    .trim();
-}
+async function sendDiscordWebhook(payload) {
+  const rawUrls =
+    cleanEnvVal(process.env.DISCORD_WEBHOOK_URL) ||
+    cleanEnvVal(process.env.VITE_DISCORD_WEBHOOK_URL) ||
+    cleanEnvVal(process.env.DISCORD_WEBHOOK);
 
-async function sendTelegramHtml(htmlMessage) {
-  const rawToken =
-    cleanEnvVal(process.env.TELEGRAM_BOT_TOKEN) ||
-    cleanEnvVal(process.env.VITE_TELEGRAM_BOT_TOKEN) ||
-    cleanEnvVal(process.env.TELEGRAM_TOKEN) ||
-    cleanEnvVal(process.env.TG_BOT_TOKEN);
-  const token = rawToken.replace(/^bot(?=\d+:)/i, '');
-
-  const rawChatIds =
-    cleanEnvVal(process.env.TELEGRAM_CHAT_ID) ||
-    cleanEnvVal(process.env.VITE_TELEGRAM_CHAT_ID) ||
-    cleanEnvVal(process.env.TELEGRAM_CHAT_IDS) ||
-    cleanEnvVal(process.env.TG_CHAT_ID);
-
-  if (!token || !rawChatIds) {
-    const missing = [];
-    if (!token) missing.push('TELEGRAM_BOT_TOKEN');
-    if (!rawChatIds) missing.push('TELEGRAM_CHAT_ID');
+  if (!rawUrls) {
     const envName = process.env.VERCEL_ENV || 'unknown';
     return {
       sent: false,
       configured: false,
-      reason: `Máy chủ Vercel (môi trường: ${envName}) đang thiếu biến: ${missing.join(' và ')}. Hãy kiểm tra cột Environments đã tick "${envName}" và bấm Redeploy trên Vercel.`,
+      reason: `Máy chủ Vercel (môi trường: ${envName}) chưa cấu hình biến DISCORD_WEBHOOK_URL. Hãy thêm biến trong Settings → Environment Variables (tick "${envName}") rồi Redeploy.`,
     };
   }
 
-  const chatIds = rawChatIds
-    .split(/[,;\s]+/)
-    .map((id) => id.trim())
-    .filter(Boolean);
+  const webhookUrls = rawUrls
+    .split(/[,;\n\s]+/)
+    .map((u) => u.trim())
+    .filter((u) => /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\//i.test(u));
 
-  if (chatIds.length === 0) {
+  if (webhookUrls.length === 0) {
     return {
       sent: false,
       configured: false,
-      reason: 'TELEGRAM_CHAT_ID trống.',
+      reason: 'DISCORD_WEBHOOK_URL không đúng định dạng (phải bắt đầu bằng https://discord.com/api/webhooks/...).',
     };
   }
 
-  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
   const results = [];
-
-  for (const chatId of chatIds) {
+  for (const url of webhookUrls) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
-      const resp = await fetch(endpoint, {
+      const resp = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chat_id: chatId,
-          text: htmlMessage,
-          parse_mode: 'HTML',
-          disable_web_page_preview: true,
+          username: 'CRIP SOS Alert',
+          ...payload,
         }),
         signal: controller.signal,
       });
       clearTimeout(timer);
-      const json = await resp.json().catch(() => ({}));
-      results.push({ chatId, ok: Boolean(resp.ok && json.ok), description: json.description || '' });
+
+      if (resp.ok || resp.status === 204) {
+        results.push({ ok: true, description: '' });
+      } else {
+        const errText = await resp.text().catch(() => '');
+        results.push({ ok: false, description: `HTTP ${resp.status}${errText ? `: ${errText.slice(0, 120)}` : ''}` });
+      }
     } catch (err) {
-      results.push({ chatId, ok: false, description: err?.message || 'Network error' });
+      results.push({ ok: false, description: err?.message || 'Network error' });
     }
   }
 
@@ -158,11 +147,11 @@ async function sendTelegramHtml(htmlMessage) {
     sent: successCount > 0,
     configured: true,
     successCount,
-    totalCount: chatIds.length,
+    totalCount: webhookUrls.length,
     reason:
       successCount > 0
         ? ''
-        : results.map((r) => r.description).filter(Boolean).join('; ') || 'Telegram API error',
+        : results.map((r) => r.description).filter(Boolean).join('; ') || 'Discord Webhook error',
   };
 }
 
@@ -198,22 +187,34 @@ export default async function handler(req, res) {
   // 1. Admin Tab 6 live test mode
   if (mode === 'test') {
     const siteUrl = resolveSiteUrl(req, body.origin);
-    const adminLink = siteUrl ? `\n🔗 <a href="${escapeHtml(siteUrl)}/admin?tab=dataops">Mở Trang Quản trị CRIP</a>` : '';
-    const testHtml = [
-      '✅ <b>[CRIP SMART GUIDE — KIỂM TRA KẾT NỐI SOS]</b>',
-      'Hệ thống nhận thông báo Live Chat SOS qua Telegram đã hoạt động thành công!',
-      `🕒 Thời gian: ${escapeHtml(new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }))}`,
-      adminLink,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const adminUrl = siteUrl ? `${siteUrl}/admin?tab=dataops` : '';
+    const vnTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-    const tg = await sendTelegramHtml(testHtml);
+    const dc = await sendDiscordWebhook({
+      content: '✅ **Kiểm tra kết nối Discord SOS — Cảng Quốc tế Cam Ranh (CRIP)**',
+      embeds: [
+        {
+          title: '✅ Kết nối Discord Webhook thành công!',
+          description:
+            'Hệ thống nhận thông báo Live Chat SOS trên điện thoại qua Discord đã sẵn sàng hoạt động 24/7.',
+          color: DISCORD_COLORS.test,
+          fields: [
+            { name: '🕒 Thời gian kiểm tra', value: vnTime, inline: true },
+            ...(adminUrl
+              ? [{ name: '🔗 Trang quản trị', value: `[Mở Hộp thư SOS /admin](${adminUrl})`, inline: true }]
+              : []),
+          ],
+          footer: { text: 'CRIP Smart Guide • Cam Ranh International Port' },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    });
+
     return res.status(200).json({
-      ok: tg.sent,
-      telegramSent: tg.sent,
-      configured: tg.configured,
-      reason: tg.reason,
+      ok: dc.sent,
+      discordSent: dc.sent,
+      configured: dc.configured,
+      reason: dc.reason,
     });
   }
 
@@ -228,7 +229,7 @@ export default async function handler(req, res) {
     });
   }
 
-  // 3. Passenger SOS message -> auto-translate to VI (if non-VI) + send Telegram alert
+  // 3. Passenger SOS message -> auto-translate to VI (if non-VI) + send Discord Webhook Embed
   const sessionId = String(body.sessionId || '').trim();
   const text = String(body.text || '').trim().slice(0, 1500);
   const language = String(body.language || 'en').trim();
@@ -237,7 +238,7 @@ export default async function handler(req, res) {
   const rawPriority = String(body.priority || 'normal').trim().toLowerCase();
   const priority = ['urgent', 'high', 'normal'].includes(rawPriority) ? rawPriority : 'normal';
   const gps = body.gps && typeof body.gps === 'object' ? body.gps : null;
-  const shouldNotifyTelegram = body.telegramNotifyEnabled !== false;
+  const shouldNotifyDiscord = body.discordNotifyEnabled !== false;
 
   if (!text) {
     return res.status(400).json({ ok: false, error: 'Missing message text' });
@@ -248,8 +249,8 @@ export default async function handler(req, res) {
     translatedText = await translateTextIfAvailable(text, 'vi');
   }
 
-  let telegramResult = { sent: false, configured: false, reason: 'Cooldown or disabled' };
-  if (shouldNotifyTelegram) {
+  let discordResult = { sent: false, configured: false, reason: 'Cooldown or disabled' };
+  if (shouldNotifyDiscord) {
     const siteUrl = resolveSiteUrl(req, body.origin);
     const replyUrl =
       siteUrl && sessionId
@@ -258,48 +259,91 @@ export default async function handler(req, res) {
         ? `${siteUrl}/admin?tab=dataops`
         : '';
 
-    const gpsLine =
-      gps && gps.lat && gps.lng
-        ? `📍 <b>Vị trí GPS:</b> <a href="https://www.google.com/maps?q=${encodeURIComponent(
-            `${gps.lat},${gps.lng}`
-          )}">${escapeHtml(`${gps.lat}, ${gps.lng}`)} (Mở Google Maps)</a>`
-        : '';
-
-    const headerLine =
+    const title =
       priority === 'urgent'
-        ? '🚨🚨 <b>[KHẨN CẤP CẤP ĐỘ 1 — SOS CẢNG CRIP]</b> 🚨🚨'
+        ? '🚨 KHẨN CẤP CẤP ĐỘ 1 — SOS CẢNG QUỐC TẾ CAM RANH'
         : priority === 'high'
-        ? '🟠 <b>[ƯU TIÊN CAO — SOS LIVE CHAT CRIP]</b>'
-        : '🆘 <b>[SOS LIVE CHAT — CẢNG QUỐC TẾ CAM RANH]</b>';
+        ? '🟠 ƯU TIÊN CAO — SOS LIVE CHAT CRIP'
+        : '🆘 TIN NHẮN SOS MỚI — CẢNG QUỐC TẾ CAM RANH';
 
-    const priorityLine =
+    const pingContent =
       priority === 'urgent'
-        ? '⚡ <b>Mức độ:</b> KHẨN CẤP (Y tế / An ninh / Thất lạc)'
+        ? '@here 🚨 **CẢNH BÁO KHẨN CẤP SOS TỪ HÀNH KHÁCH!**'
         : priority === 'high'
-        ? '⚠️ <b>Mức độ:</b> Ưu tiên cao (Xe / Tàu / Taxi)'
-        : '';
+        ? '🟠 **Tin nhắn SOS ưu tiên cao từ hành khách**'
+        : '🆘 **Tin nhắn hỗ trợ SOS mới từ hành khách**';
 
-    const lines = [
-      headerLine,
-      priorityLine,
-      shipName ? `🚢 <b>Tàu:</b> ${escapeHtml(shipName)}` : '',
-      `🌐 <b>Ngôn ngữ khách:</b> ${escapeHtml(LANG_LABEL[language] || language.toUpperCase())}`,
-      passengerLabel ? `👤 <b>Hành khách:</b> ${escapeHtml(passengerLabel)}` : '',
-      `💬 <b>Tin nhắn gốc:</b> ${escapeHtml(text)}`,
-      translatedText ? `🇻🇳 <b>Dịch nhanh:</b> ${escapeHtml(translatedText)}` : '',
-      gpsLine,
-      replyUrl ? `\n👉 <a href="${escapeHtml(replyUrl)}">BẤM VÀO ĐÂY ĐỂ TRẢ LỜI TRỰC TIẾP</a>` : '',
-    ].filter(Boolean);
+    const fields = [
+      {
+        name: '🚢 Chuyến tàu',
+        value: shipName || 'Chưa xác định',
+        inline: true,
+      },
+      {
+        name: '🌐 Ngôn ngữ khách',
+        value: LANG_LABEL[language] || language.toUpperCase(),
+        inline: true,
+      },
+    ];
 
-    telegramResult = await sendTelegramHtml(lines.join('\n'));
+    if (passengerLabel) {
+      fields.push({ name: '👤 Hành khách / Phòng tàu', value: passengerLabel, inline: true });
+    }
+
+    fields.push({
+      name: '💬 Tin nhắn gốc',
+      value: text.slice(0, 1000),
+      inline: false,
+    });
+
+    if (translatedText) {
+      fields.push({
+        name: '🇻🇳 Dịch nhanh tiếng Việt',
+        value: translatedText.slice(0, 1000),
+        inline: false,
+      });
+    }
+
+    if (gps && gps.lat && gps.lng) {
+      const mapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(`${gps.lat},${gps.lng}`)}`;
+      fields.push({
+        name: '📍 Vị trí GPS hành khách',
+        value: `[${gps.lat}, ${gps.lng} — Mở Google Maps](${mapsUrl})`,
+        inline: false,
+      });
+    }
+
+    if (replyUrl) {
+      fields.push({
+        name: '👉 Trả lời trực tiếp 2 chiều',
+        value: `[BẤM VÀO ĐÂY ĐỂ MỞ HỘP THƯ TRẢ LỜI](${replyUrl})`,
+        inline: false,
+      });
+    }
+
+    discordResult = await sendDiscordWebhook({
+      content: pingContent,
+      allowed_mentions: priority === 'urgent' ? { parse: ['everyone'] } : { parse: [] },
+      embeds: [
+        {
+          title,
+          color: DISCORD_COLORS[priority] || DISCORD_COLORS.normal,
+          fields,
+          footer: {
+            text: `Phiên: ${sessionId || 'N/A'} • CRIP Smart Guide 24/7`,
+          },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    });
   }
 
   return res.status(200).json({
     ok: true,
     priority,
     translatedText,
-    telegramSent: telegramResult.sent,
-    telegramConfigured: telegramResult.configured,
-    reason: telegramResult.reason || '',
+    discordSent: discordResult.sent,
+    discordConfigured: discordResult.configured,
+    reason: discordResult.reason || '',
   });
 }

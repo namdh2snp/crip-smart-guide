@@ -42,8 +42,8 @@ export default function Tab6Emergency() {
   const [contacts, setContacts] = useState(() => clone(config.emergencyContacts, []));
   const [sosDest, setSosDest] = useState(() => clone(config.sosDestination, {}));
   const [sosChat, setSosChat] = useState(() => clone(config.sosChat, {}));
-  const [tgTesting, setTgTesting] = useState(false);
-  const [tgTestResult, setTgTestResult] = useState(null);
+  const [discordTesting, setDiscordTesting] = useState(false);
+  const [discordTestResult, setDiscordTestResult] = useState(null);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -58,26 +58,26 @@ export default function Tab6Emergency() {
     setSosChat(clone(config.sosChat, {}));
   }, [config]);
 
-  const handleTestTelegram = async () => {
-    setTgTesting(true);
-    setTgTestResult(null);
+  const handleTestDiscord = async () => {
+    setDiscordTesting(true);
+    setDiscordTestResult(null);
     try {
       const res = await triggerSosNotifyApi({ mode: 'test' });
-      if (res?.ok && res?.telegramSent) {
-        setTgTestResult({
+      if (res?.ok && res?.discordSent) {
+        setDiscordTestResult({
           ok: true,
-          text: 'Đã gửi tin nhắn kiểm tra tới Telegram thành công! Hãy kiểm tra điện thoại của bạn.',
+          text: 'Đã gửi tin nhắn kiểm tra tới kênh Discord thành công! Hãy kiểm tra ứng dụng Discord trên điện thoại của bạn.',
         });
       } else {
-        setTgTestResult({
+        setDiscordTestResult({
           ok: false,
           text:
             res?.reason ||
-            'Chưa gửi được tin kiểm tra (hãy chắc chắn đã thêm TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID trong Vercel Environment Variables).',
+            'Chưa gửi được tin kiểm tra (hãy chắc chắn đã thêm DISCORD_WEBHOOK_URL trong Vercel Environment Variables và Redeploy).',
         });
       }
     } finally {
-      setTgTesting(false);
+      setDiscordTesting(false);
     }
   };
 
@@ -552,12 +552,12 @@ export default function Tab6Emergency() {
         </div>
       </div>
 
-      {/* 6.4 Direct SOS Live Chat, WhatsApp, Zalo & Telegram Auto-Alert */}
+      {/* 6.4 Direct SOS Live Chat, WhatsApp, Zalo & Discord Auto-Alert */}
       <div className="bg-white p-5 rounded-3xl border-2 border-teal/30 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-black text-sm text-navy uppercase tracking-wider flex items-center space-x-1.5">
             <MessageCircle className="w-4 h-4 text-teal" />
-            <span>6.4 KÊNH CHAT TRỰC TIẾP SOS, ZALO, WHATSAPP &amp; CẢNH BÁO TELEGRAM</span>
+            <span>6.4 KÊNH CHAT TRỰC TIẾP SOS, ZALO, WHATSAPP &amp; CẢNH BÁO DISCORD</span>
           </h3>
 
           <label className="inline-flex items-center cursor-pointer">
@@ -575,7 +575,7 @@ export default function Tab6Emergency() {
         </div>
 
         <p className="text-xs text-slate-500">
-          Hành khách có thể nhắn trực tiếp trên web SOS (đồng bộ 2 chiều về Tab 8), tự động báo tức thì qua Telegram (miễn phí) hoặc bấm 1 chạm chuyển sang WhatsApp / Zalo trực ban.
+          Hành khách nhắn trực tiếp trên web SOS (đồng bộ 2 chiều về Tab 8), tự động đổ chuông báo tức thì qua kênh Discord trực ban (miễn phí, ổn định tại Việt Nam) hoặc bấm 1 chạm chuyển sang WhatsApp / Zalo.
         </p>
 
         {/* WhatsApp & Zalo Numbers */}
@@ -588,7 +588,7 @@ export default function Tab6Emergency() {
               type="text"
               value={sosChat.whatsappNumber || ''}
               onChange={(e) => setSosChat({ ...sosChat, whatsappNumber: e.target.value })}
-              placeholder="VD: 84912345678 (để trống để ẩn nút)"
+              placeholder="VD: 84387476772 (để trống để ẩn nút)"
               className="w-full bg-emerald-50/50 border border-emerald-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-navy"
             />
           </div>
@@ -601,54 +601,54 @@ export default function Tab6Emergency() {
               type="text"
               value={sosChat.zaloNumber || ''}
               onChange={(e) => setSosChat({ ...sosChat, zaloNumber: e.target.value })}
-              placeholder="VD: 0912345678 (để trống để ẩn nút)"
+              placeholder="VD: 0387476772 (để trống để ẩn nút)"
               className="w-full bg-blue-50/50 border border-blue-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-navy"
             />
           </div>
         </div>
 
-        {/* Telegram Auto-Notify Toggle & Live Test Button */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+        {/* Discord Auto-Notify Toggle & Live Test Button */}
+        <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex items-center space-x-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={sosChat.telegramNotifyEnabled !== false}
+                checked={sosChat.discordNotifyEnabled !== false}
                 onChange={(e) =>
-                  setSosChat({ ...sosChat, telegramNotifyEnabled: e.target.checked })
+                  setSosChat({ ...sosChat, discordNotifyEnabled: e.target.checked })
                 }
-                className="rounded text-teal focus:ring-teal"
+                className="rounded text-indigo-600 focus:ring-indigo-600"
               />
               <span className="text-xs font-extrabold text-navy">
-                Tự động báo tin nhắn SOS mới về Telegram (cấu hình TELEGRAM_BOT_TOKEN &amp; TELEGRAM_CHAT_ID trên Vercel)
+                Tự động báo tin nhắn SOS mới về Discord (cấu hình DISCORD_WEBHOOK_URL trên Vercel)
               </span>
             </label>
 
             <button
               type="button"
-              onClick={handleTestTelegram}
-              disabled={tgTesting}
-              className="bg-navy hover:bg-navy-light disabled:opacity-50 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1.5 shadow-sm shrink-0"
+              onClick={handleTestDiscord}
+              disabled={discordTesting}
+              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center space-x-1.5 shadow-sm shrink-0"
             >
-              {tgTesting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-teal" />
+              {discordTesting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
               ) : (
-                <Send className="w-3.5 h-3.5 text-teal" />
+                <Send className="w-3.5 h-3.5 text-white" />
               )}
-              <span>{tgTesting ? 'Đang gửi thử...' : 'Gửi thử tin Telegram'}</span>
+              <span>{discordTesting ? 'Đang gửi thử...' : 'Gửi thử tin Discord'}</span>
             </button>
           </div>
 
-          {tgTestResult && (
+          {discordTestResult && (
             <p
               className={`text-xs font-bold px-3 py-2 rounded-xl border ${
-                tgTestResult.ok
+                discordTestResult.ok
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   : 'bg-amber-50 border-amber-200 text-amber-900'
               }`}
             >
-              {tgTestResult.ok ? '✅ ' : '⚠️ '}
-              {tgTestResult.text}
+              {discordTestResult.ok ? '✅ ' : '⚠️ '}
+              {discordTestResult.text}
             </p>
           )}
         </div>

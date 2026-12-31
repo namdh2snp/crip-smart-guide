@@ -236,22 +236,29 @@ export function mergeWithDefault(parsed) {
         ? parsed.chatbot.knowledgeBase
         : defaultConfig.chatbot.knowledgeBase,
     },
-    sosChat: {
-      ...(defaultConfig.sosChat || {}),
-      ...(parsed.sosChat || {}),
-      dutyOfficerName: {
-        ...(defaultConfig.sosChat?.dutyOfficerName || {}),
-        ...(parsed.sosChat?.dutyOfficerName && typeof parsed.sosChat.dutyOfficerName === 'object'
-          ? parsed.sosChat.dutyOfficerName
-          : {}),
-      },
-      welcomeMessage: {
-        ...(defaultConfig.sosChat?.welcomeMessage || {}),
-        ...(parsed.sosChat?.welcomeMessage && typeof parsed.sosChat.welcomeMessage === 'object'
-          ? parsed.sosChat.welcomeMessage
-          : {}),
-      },
-    },
+    sosChat: (() => {
+      const merged = {
+        ...(defaultConfig.sosChat || {}),
+        ...(parsed.sosChat || {}),
+        dutyOfficerName: {
+          ...(defaultConfig.sosChat?.dutyOfficerName || {}),
+          ...(parsed.sosChat?.dutyOfficerName && typeof parsed.sosChat.dutyOfficerName === 'object'
+            ? parsed.sosChat.dutyOfficerName
+            : {}),
+        },
+        welcomeMessage: {
+          ...(defaultConfig.sosChat?.welcomeMessage || {}),
+          ...(parsed.sosChat?.welcomeMessage && typeof parsed.sosChat.welcomeMessage === 'object'
+            ? parsed.sosChat.welcomeMessage
+            : {}),
+        },
+      };
+      delete merged.telegramNotifyEnabled;
+      if (merged.discordNotifyEnabled === undefined) {
+        merged.discordNotifyEnabled = true;
+      }
+      return merged;
+    })(),
     sosChatSessions: Array.isArray(parsed.sosChatSessions) ? parsed.sosChatSessions : [],
     safetyReports: Array.isArray(parsed.safetyReports) ? parsed.safetyReports : [],
     feedbacks: Array.isArray(parsed.feedbacks) ? parsed.feedbacks : [],
