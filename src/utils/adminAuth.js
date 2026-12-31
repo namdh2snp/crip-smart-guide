@@ -114,12 +114,9 @@ function sha256Fallback(ascii) {
 }
 
 /**
- * Hash a PIN with application salt using SHA-256.
+ * Compute hex SHA-256 digest of a UTF-8 string (Web Crypto API + pure-JS fallback).
  */
-export async function hashAdminPin(pin) {
-  const normalized = String(pin || '').trim();
-  const payload = `${PIN_SALT}${normalized}`;
-
+export async function sha256Hex(payload) {
   if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
     try {
       const data = new TextEncoder().encode(payload);
@@ -133,6 +130,14 @@ export async function hashAdminPin(pin) {
   }
 
   return sha256Fallback(payload);
+}
+
+/**
+ * Hash a PIN with application salt using SHA-256.
+ */
+export async function hashAdminPin(pin) {
+  const normalized = String(pin || '').trim();
+  return sha256Hex(`${PIN_SALT}${normalized}`);
 }
 
 /**

@@ -218,6 +218,10 @@ export function mergeWithDefault(parsed) {
       ...defaultConfig.adminAuth,
       ...(parsed.adminAuth || {}),
     },
+    staffAccounts:
+      Array.isArray(parsed.staffAccounts) && parsed.staffAccounts.length > 0
+        ? parsed.staffAccounts
+        : defaultConfig.staffAccounts,
     chatbot: {
       ...defaultConfig.chatbot,
       ...(parsed.chatbot || {}),
@@ -505,6 +509,10 @@ export async function resetConfig() {
   const freshDefault = mergeWithDefault({
     ...defaultConfig,
     adminAuth: current?.adminAuth || defaultConfig.adminAuth,
+    staffAccounts:
+      Array.isArray(current?.staffAccounts) && current.staffAccounts.length > 0
+        ? current.staffAccounts
+        : defaultConfig.staffAccounts,
   });
   persistLocalCache(freshDefault, true);
   await upsertConfigToSupabase(freshDefault);

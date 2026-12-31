@@ -44,7 +44,11 @@ const LANG_BADGE = {
 
 const STAFF_PRESETS = ['Trực ban Cảng', 'An ninh Cổng 2', 'Điều phối viên', 'Y tế Cảng'];
 
-export default function AdminSosChatInbox({ initialSessionId = '' }) {
+export default function AdminSosChatInbox({
+  initialSessionId = '',
+  lockedStaffName = '',
+  allowDelete = true,
+}) {
   const { config } = useConfig();
   const [sessions, setSessions] = useState([]);
   const [selectedSessionId, setSelectedSessionId] = useState(initialSessionId || '');
@@ -56,7 +60,9 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
   const [storageMode, setStorageMode] = useState('checking');
 
   // Multi-staff & High-concurrency Queue Controls
-  const [staffName, setStaffName] = useState(() => getSavedAdminStaffName());
+  const [customStaffName, setCustomStaffName] = useState(() => getSavedAdminStaffName());
+  const staffName = lockedStaffName ? lockedStaffName : customStaffName;
+  const setStaffName = setCustomStaffName;
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [filterMode, setFilterMode] = useState('all'); // all | urgent | unread | unclaimed | open | resolved
   const [shipFilter, setShipFilter] = useState('all');
@@ -199,7 +205,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
 
   const handleClaimSession = async (sess) => {
     const effectiveStaff = staffName.trim() || 'Trực ban Cảng';
-    saveAdminStaffName(effectiveStaff);
+    if (!lockedStaffName) saveAdminStaffName(effectiveStaff);
     await updateSosSessionStatus(sess.id, { assigned_to: effectiveStaff, unread_admin: 0 });
     await loadSessions();
   };
@@ -214,7 +220,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
     if (!selectedSession || !replyText.trim() || sending) return;
 
     const effectiveStaff = staffName.trim() || 'Trực ban Cảng';
-    saveAdminStaffName(effectiveStaff);
+    if (!lockedStaffName) saveAdminStaffName(effectiveStaff);
     setSending(true);
     try {
       const res = await sendAdminSosReply({
@@ -223,6 +229,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
         passengerLang: selectedSession.language || 'en',
         autoTranslate,
         staffName: selectedSession.assigned_to || effectiveStaff,
+        senderName: effectiveStaff,
       });
       setReplyText('');
       if (res?.message) {
@@ -240,7 +247,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
     const viText = qr.text.vi;
     const preTranslated = pLang !== 'vi' ? qr.text[pLang] || qr.text.en : '';
     const effectiveStaff = staffName.trim() || 'Trực ban Cảng';
-    saveAdminStaffName(effectiveStaff);
+    if (!lockedStaffName) saveAdminStaffName(effectiveStaff);
 
     setSending(true);
     try {
@@ -251,6 +258,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
         passengerLang: pLang,
         autoTranslate: false,
         staffName: selectedSession.assigned_to || effectiveStaff,
+        senderName: effectiveStaff,
       });
       if (res?.message) {
         setMessages((prev) => [...prev, res.message]);
@@ -287,7 +295,11 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
         <div>
           <h3 className="font-black text-sm text-navy uppercase tracking-wider flex flex-wrap items-center gap-2">
             <MessageCircle className="w-5 h-5 text-teal shrink-0" />
-            <span>8.0 TRUNG TÂM ĐIỀU PHỐI CHAT TRỰC TIẾP SOS ({sessions.length})</span>
+            <span>
+              {lockedStaffName
+                ? `HỘP THƯ CHUNG CA TRỰC SOS (${sessions.length})`
+                : `8.0 TRUNG TÂM ĐIỀU PHỐI CHAT TRỰC TIẾP SOS (${sessions.length})`}
+            </span>
             {stats.urgent > 0 && (
               <span className="bg-sos text-white text-[10px] font-black px-2 py-0.5 rounded-full animate-pulse">
                 🚨 {stats.urgent} KHẨN CẤP
@@ -354,41 +366,55 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
       </div>
 
       {/* Staff Identity & Multi-Person Coordination Bar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-black text-navy uppercase flex items-center space-x-1">
-            <UserCheck className="w-3.5 h-3.5 text-teal" />
-            <span>Ca trực của bạn:</span>
+      {lockedStaffName ? (
+        <div className="bg-teal/10 border border-teal/30 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center space-x-2 text-navy font-bold">
+            <UserCheck className="w-4 h-4 text-teal shrink-0" />
+            <span>
+              Tài khoản đang trực: <strong className="text-teal-dark">{lockedStaffName}</strong>
+            </span>
+          </div>
+          <span className="text-[11px] font-semibold text-slate-600">
+            Hộp thư chung: Mọi Staff trong ca đều thấy &amp; có thể phối hợp trả lời cùng lúc (tự ghi rõ tên bộ phận gửi từng tin)
           </span>
-          <input
-            type="text"
-            value={staffName}
-            onChange={(e) => setStaffName(e.target.value)}
-            onBlur={() => saveAdminStaffName(staffName)}
-            placeholder="Nhập tên / ca trực..."
-            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-navy w-40"
-          />
-          <div className="flex flex-wrap gap-1">
-            {STAFF_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => {
-                  setStaffName(preset);
-                  saveAdminStaffName(preset);
-                }}
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all ${
-                  staffName === preset
-                    ? 'bg-navy text-white border-navy'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-teal'
-                }`}
-              >
-                {preset}
-              </button>
-            ))}
+        </div>
+      ) : (
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-black text-navy uppercase flex items-center space-x-1">
+              <UserCheck className="w-3.5 h-3.5 text-teal" />
+              <span>Ca trực của bạn:</span>
+            </span>
+            <input
+              type="text"
+              value={staffName}
+              onChange={(e) => setStaffName(e.target.value)}
+              onBlur={() => saveAdminStaffName(staffName)}
+              placeholder="Nhập tên / ca trực..."
+              className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-navy w-40"
+            />
+            <div className="flex flex-wrap gap-1">
+              {STAFF_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setStaffName(preset);
+                    saveAdminStaffName(preset);
+                  }}
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all ${
+                    staffName === preset
+                      ? 'bg-navy text-white border-navy'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-teal'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Triage Queue Filter Pills + Ship Filter + Search */}
       {sessions.length > 0 && (
@@ -643,14 +669,16 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
                         </span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSession(selectedSession.id)}
-                        className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200"
-                        title="Xóa hội thoại"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {allowDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSession(selectedSession.id)}
+                          className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200"
+                          title="Xóa hội thoại"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -662,6 +690,14 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
                 >
                   {messages.map((m) => {
                     const isAdmin = m.sender === 'admin';
+                    const senderLabel = isAdmin
+                      ? m.sender_name || 'Trực ban Cảng'
+                      : 'Hành khách';
+                    const isOtherTeammate =
+                      isAdmin &&
+                      m.sender_name &&
+                      staffName.trim() &&
+                      m.sender_name !== staffName.trim();
                     return (
                       <div
                         key={m.id}
@@ -670,14 +706,16 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
                         <div
                           className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs shadow-sm space-y-1 ${
                             isAdmin
-                              ? 'bg-navy text-white rounded-tr-sm'
+                              ? isOtherTeammate
+                                ? 'bg-slate-700 text-white rounded-tr-sm'
+                                : 'bg-navy text-white rounded-tr-sm'
                               : 'bg-white border border-slate-200 text-slate-800 rounded-tl-sm'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-3 text-[10px] opacity-75 font-bold">
+                          <div className="flex items-center justify-between gap-3 text-[10px] opacity-80 font-bold">
                             <span className="flex items-center space-x-1">
                               {isAdmin && <ShieldCheck className="w-3 h-3 text-teal-light" />}
-                              <span>{isAdmin ? 'Trực ban Cảng' : 'Hành khách'}</span>
+                              <span>{senderLabel}</span>
                             </span>
                             <span>
                               {m.created_at
@@ -746,11 +784,20 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
                   </div>
                 </div>
 
-                {/* Admin Custom Reply Form */}
+                {/* Admin / Staff Shared Reply Form */}
                 <form
                   onSubmit={handleSendReply}
                   className="bg-white border-t border-slate-200 p-3 space-y-2"
                 >
+                  {selectedSession.assigned_to &&
+                    selectedSession.assigned_to !== (staffName.trim() || 'Trực ban Cảng') && (
+                      <div className="bg-teal/10 border border-teal/25 text-navy rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">
+                        👥 <strong>{selectedSession.assigned_to}</strong> đang phụ trách chính — bạn (
+                        <strong>{staffName.trim() || 'Trực ban Cảng'}</strong>) vẫn có thể nhắn phối
+                        hợp trả lời khách trực tiếp bên dưới.
+                      </div>
+                    )}
+
                   {selectedSession.language && selectedSession.language !== 'vi' && (
                     <label className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-600 cursor-pointer">
                       <input
@@ -772,7 +819,7 @@ export default function AdminSosChatInbox({ initialSessionId = '' }) {
                       type="text"
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Nhập phản hồi tùy chỉnh cho hành khách (gõ tiếng Việt)..."
+                      placeholder={`Trả lời khách với tên "${staffName.trim() || 'Trực ban Cảng'}" (gõ tiếng Việt)...`}
                       className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-navy focus:outline-none focus:ring-2 focus:ring-teal"
                     />
                     <button

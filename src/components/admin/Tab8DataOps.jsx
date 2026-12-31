@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import AdminSosChatInbox from './AdminSosChatInbox';
+import AdminStaffAccounts from './AdminStaffAccounts';
 import {
   getFeedbacks,
   exportConfig,
@@ -440,6 +441,9 @@ export default function Tab8DataOps({ initialSessionId = '' }) {
           </div>
         )}
       </div>
+
+      {/* 2B. Duty Staff Accounts Management (/staff) */}
+      <AdminStaffAccounts />
 
       {/* 3. Backup & Restore Operations */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">

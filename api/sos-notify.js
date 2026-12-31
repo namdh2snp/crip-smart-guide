@@ -252,7 +252,13 @@ export default async function handler(req, res) {
   let discordResult = { sent: false, configured: false, reason: 'Cooldown or disabled' };
   if (shouldNotifyDiscord) {
     const siteUrl = resolveSiteUrl(req, body.origin);
-    const replyUrl =
+    const staffReplyUrl =
+      siteUrl && sessionId
+        ? `${siteUrl}/staff?session=${encodeURIComponent(sessionId)}`
+        : siteUrl
+        ? `${siteUrl}/staff`
+        : '';
+    const adminReplyUrl =
       siteUrl && sessionId
         ? `${siteUrl}/admin?tab=dataops&session=${encodeURIComponent(sessionId)}`
         : siteUrl
@@ -313,10 +319,10 @@ export default async function handler(req, res) {
       });
     }
 
-    if (replyUrl) {
+    if (staffReplyUrl) {
       fields.push({
         name: '👉 Trả lời trực tiếp 2 chiều',
-        value: `[BẤM VÀO ĐÂY ĐỂ MỞ HỘP THƯ TRẢ LỜI](${replyUrl})`,
+        value: `[🛡️ Cổng Ca trực (/staff)](${staffReplyUrl})  •  [⚙️ Quản trị (/admin)](${adminReplyUrl})`,
         inline: false,
       });
     }

@@ -29,11 +29,15 @@ create table if not exists public.sos_chat_messages (
   id uuid primary key default gen_random_uuid(),
   session_id text not null references public.sos_chat_sessions(id) on delete cascade,
   sender text not null check (sender in ('passenger', 'admin')),
+  sender_name text default '',
   text text not null,
   translated_text text default '',
   gps jsonb default null,
   created_at timestamptz default now()
 );
+
+-- Safe incremental column if messages table already existed from v1/v2
+alter table public.sos_chat_messages add column if not exists sender_name text default '';
 
 create index if not exists idx_sos_messages_session_time
   on public.sos_chat_messages (session_id, created_at);

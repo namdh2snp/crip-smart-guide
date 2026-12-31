@@ -410,6 +410,7 @@ function getFallbackSessionsFromConfig(configObj) {
 async function upsertFallbackSessionAndMessage({
   sessionId,
   sender,
+  senderName = '',
   text,
   translatedText = '',
   gps = null,
@@ -427,6 +428,7 @@ async function upsertFallbackSessionAndMessage({
     id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     session_id: sessionId,
     sender,
+    sender_name: senderName || '',
     text,
     translated_text: translatedText,
     gps: gps || null,
@@ -630,9 +632,12 @@ export async function sendAdminSosReply({
   passengerLang = 'en',
   autoTranslate = true,
   staffName = '',
+  senderName = '',
 }) {
   const cleanText = String(text || '').trim();
   if (!cleanText || !sessionId) return { ok: false };
+
+  const effectiveSenderName = String(senderName || staffName || 'Trực ban Cảng').trim();
 
   let translatedText = String(presetTranslatedText || '').trim();
   if (!translatedText && autoTranslate && passengerLang && passengerLang !== 'vi') {
@@ -665,16 +670,29 @@ export async function sendAdminSosReply({
         await supabase.from('sos_chat_sessions').update(baseUpdate).eq('id', sessionId);
       }
 
-      const { data: inserted, error: msgErr } = await supabase
+      const baseMsg = {
+        session_id: sessionId,
+        sender: 'admin',
+        text: cleanText,
+        translated_text: translatedText,
+      };
+
+      let { data: inserted, error: msgErr } = await supabase
         .from('sos_chat_messages')
-        .insert({
-          session_id: sessionId,
-          sender: 'admin',
-          text: cleanText,
-          translated_text: translatedText,
-        })
+        .insert({ ...baseMsg, sender_name: effectiveSenderName })
         .select('*')
         .single();
+
+      // Backward compatibility if DB hasn't added sender_name column yet
+      if (msgErr && isMissingColumnError(msgErr)) {
+        const retry = await supabase
+          .from('sos_chat_messages')
+          .insert(baseMsg)
+          .select('*')
+          .single();
+        inserted = retry.data ? { ...retry.data, sender_name: effectiveSenderName } : null;
+        msgErr = retry.error;
+      }
 
       if (!msgErr && inserted) {
         return { ok: true, message: inserted };
@@ -687,6 +705,7 @@ export async function sendAdminSosReply({
   const fallbackMsg = await upsertFallbackSessionAndMessage({
     sessionId,
     sender: 'admin',
+    senderName: effectiveSenderName,
     text: cleanText,
     translatedText,
     assignedTo: staffName,

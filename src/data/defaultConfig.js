@@ -12,6 +12,31 @@ export const defaultConfig = {
     updatedAt: null
   },
 
+  // 0b. Duty Staff Accounts for /staff portal (6-digit per-account salted SHA-256 PINs)
+  // Strictly scoped to claiming/replying SOS Live Chat & handling Safety Reports (NO website config access)
+  staffAccounts: [
+    {
+      id: "staff-security",
+      name: "An ninh Cảng",
+      role: "An ninh & Trực ban Cổng Cảng 24/7",
+      icon: "shield",
+      pinHash: "356c9f64946fa2bd9d5758bee8b01d2ea9951e34ad3d036ae176c68018d6c29c",
+      enabled: true,
+      canHandleSafetyReports: true,
+      updatedAt: null
+    },
+    {
+      id: "staff-ops",
+      name: "Trực điều hành",
+      role: "Điều hành Khai thác & Phối hợp Chuyến tàu",
+      icon: "radio",
+      pinHash: "b0170e7d5e55391d6a668a478a8e6aae4ee4b5a0a613fa148f01f95335b3db1b",
+      enabled: true,
+      canHandleSafetyReports: true,
+      updatedAt: null
+    }
+  ],
+
   // 1. Ship & Voyage Status (Primary ship kept synced with ships[0] for backward compatibility)
   ship: {
     id: "ship-1",
