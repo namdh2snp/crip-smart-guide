@@ -11,6 +11,7 @@ import {
   formatShortDate,
   getStayNights,
 } from './ships';
+import { getCachedLiveWeather } from './weather';
 
 /**
  * Normalize text for resilient multilingual keyword matching (strips Vietnamese/Latin diacritics,
@@ -100,10 +101,11 @@ function matchLiveCmsIntent(normalizedQuery, config, lang) {
       '승선', '배', '선박', '마감', '출항', '몇 시', '날씨', '선석', '1박', '야간',
     ])
   ) {
-    const weather = `${ship.weather?.temp || '29°C'} — ${pickLocalized(ship.weather?.condition, lang)}`;
+    const liveW = getCachedLiveWeather({ allowStale: true });
+    const weatherSrc = liveW || ship.weather || {};
+    const weather = `${weatherSrc.temp || '29°C'} — ${pickLocalized(weatherSrc.condition, lang)}`;
 
     const shipLines = activeShips.map((s) => {
-      const berth = localizeBerth(s.berth, lang);
       const overnight = isShipOvernight(s);
       const nights = getStayNights(s);
       const allAboardDate = overnight ? formatShortDate(s.allAboardDate || s.departureDate, lang) : '';
@@ -121,10 +123,10 @@ function matchLiveCmsIntent(normalizedQuery, config, lang) {
         : '';
 
       const perShipText = {
-        vi: `🚢 **${s.name}** (${berth})${overnightTag}\n  • All Aboard: **${allAboardStr}** | Rời cảng: ${depStr}`,
-        en: `🚢 **${s.name}** (${berth})${overnightTag}\n  • All Aboard: **${allAboardStr}** | Departure: ${depStr}`,
-        zh: `🚢 **${s.name}**（${berth}）${overnightTag}\n  • 登船截止：**${allAboardStr}** | 离港：${depStr}`,
-        kr: `🚢 **${s.name}** (${berth})${overnightTag}\n  • 승선 마감: **${allAboardStr}** | 출항: ${depStr}`,
+        vi: `🚢 **${s.name}**${overnightTag}\n  • All Aboard: **${allAboardStr}** | Rời cảng: ${depStr}`,
+        en: `🚢 **${s.name}**${overnightTag}\n  • All Aboard: **${allAboardStr}** | Departure: ${depStr}`,
+        zh: `🚢 **${s.name}**${overnightTag}\n  • 登船截止：**${allAboardStr}** | 离港：${depStr}`,
+        kr: `🚢 **${s.name}**${overnightTag}\n  • 승선 마감: **${allAboardStr}** | 출항: ${depStr}`,
       };
       return perShipText[lang] || perShipText.en;
     });

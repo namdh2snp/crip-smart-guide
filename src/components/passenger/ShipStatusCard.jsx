@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useConfig } from '../../context/ConfigContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { localizeBerth, pickLocalized } from '../../utils/i18n';
+import { pickLocalized } from '../../utils/i18n';
 import {
   getActiveShips,
   isShipOvernight,
@@ -11,24 +11,90 @@ import {
   SELECTED_SHIP_STORAGE_KEY,
 } from '../../utils/ships';
 import {
+  getCachedLiveWeather,
+  fetchLivePortWeather,
+} from '../../utils/weather';
+import {
+  REMINDER_UI,
+  formatClockHHMM,
+  getNotificationPermissionSafe,
+  requestNotificationPermissionSafe,
+  showSystemNotification,
+  playReminderChime,
+  downloadAllAboardCalendar,
+} from '../../utils/shipReminder';
+import {
   Anchor,
   Clock,
   Bell,
   BellRing,
   Sun,
+  CloudSun,
+  Cloud,
+  CloudRain,
+  CloudLightning,
+  CloudFog,
   AlertCircle,
-  Compass,
   Moon,
   Ship,
   CalendarClock,
+  CalendarPlus,
+  Droplets,
+  Wind,
+  X,
 } from 'lucide-react';
+
+function renderWeatherIcon(iconType) {
+  switch (iconType) {
+    case 'moon':
+      return <Moon className="w-4 h-4 text-amber-200 shrink-0" />;
+    case 'partly-cloudy':
+      return <CloudSun className="w-4 h-4 text-amber-300 shrink-0" />;
+    case 'cloud':
+      return <Cloud className="w-4 h-4 text-slate-200 shrink-0" />;
+    case 'rain':
+      return <CloudRain className="w-4 h-4 text-sky-300 shrink-0" />;
+    case 'storm':
+      return <CloudLightning className="w-4 h-4 text-amber-300 shrink-0" />;
+    case 'fog':
+      return <CloudFog className="w-4 h-4 text-slate-300 shrink-0" />;
+    case 'sun':
+    default:
+      return <Sun className="w-4 h-4 text-amber-300 animate-spin-slow shrink-0" />;
+  }
+}
 
 export default function ShipStatusCard({ hideAlert = false }) {
   const { config, t } = useConfig();
   const { currentLang } = useLanguage();
 
   const ships = useMemo(() => getActiveShips(config), [config]);
-  const weather = config.ship?.weather || {};
+  const [liveWeather, setLiveWeather] = useState(() =>
+    getCachedLiveWeather({ allowStale: true })
+  );
+
+  // Automatically fetch live Cam Ranh International Port weather from the internet
+  useEffect(() => {
+    let active = true;
+    const loadWeather = (force = false) => {
+      fetchLivePortWeather({ force }).then((data) => {
+        if (active && data) setLiveWeather(data);
+      });
+    };
+
+    loadWeather(false);
+    const interval = setInterval(() => loadWeather(true), 15 * 60 * 1000);
+    const onOnline = () => loadWeather(true);
+    window.addEventListener('online', onOnline);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  const weather = liveWeather || config.ship?.weather || {};
 
   const [selectedShipId, setSelectedShipId] = useState(() => {
     try {
@@ -61,6 +127,8 @@ export default function ShipStatusCard({ hideAlert = false }) {
 
   const reminderKey = `CRIP_REMINDER_60_${activeShip?.id || 'ship-1'}`;
   const [reminded, setReminded] = useState(false);
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermissionSafe());
+  const [activeReminderBanner, setActiveReminderBanner] = useState(null);
 
   useEffect(() => {
     try {
@@ -68,6 +136,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
     } catch {
       setReminded(false);
     }
+    setActiveReminderBanner(null);
   }, [reminderKey]);
 
   const [timeLeft, setTimeLeft] = useState(() =>
@@ -85,7 +154,53 @@ export default function ShipStatusCard({ hideAlert = false }) {
     return () => clearInterval(timer);
   }, [activeShip]);
 
-  const toggleReminder = () => {
+  const pickRem = (obj) => obj?.[currentLang] || obj?.en || obj?.vi || '';
+
+  const reminderTimeDate = useMemo(() => {
+    if (!timeLeft.targetDate) return null;
+    return new Date(timeLeft.targetDate.getTime() - 60 * 60 * 1000);
+  }, [timeLeft.targetDate]);
+
+  // Real-time 60-minute & 30-minute All Aboard reminder trigger
+  useEffect(() => {
+    if (!reminded || !timeLeft.targetDate || timeLeft.expired || !activeShip) return;
+
+    const targetMs = timeLeft.targetDate.getTime();
+    const diffMs = targetMs - Date.now();
+    if (diffMs <= 0) return;
+
+    const minsLeft = Math.max(1, Math.ceil(diffMs / 60000));
+    const shipName = activeShip.name || 'Cruise Ship';
+    const allAboardClock = formatClockHHMM(timeLeft.targetDate);
+    const bodyFn = REMINDER_UI.alertBody[currentLang] || REMINDER_UI.alertBody.en;
+
+    const fireMilestone = (tier) => {
+      const firedKey = `CRIP_REMINDER_FIRED_${tier}_${activeShip.id}_${targetMs}`;
+      try {
+        if (localStorage.getItem(firedKey) === 'true') return;
+        localStorage.setItem(firedKey, 'true');
+      } catch {
+        // Proceed even if storage unavailable
+      }
+
+      const urgent = tier === '30';
+      const title = urgent ? pickRem(REMINDER_UI.alert30Title) : pickRem(REMINDER_UI.alert60Title);
+      const body = bodyFn(shipName, minsLeft, allAboardClock);
+
+      setActiveReminderBanner({ tier, urgent, title, body });
+      playReminderChime(urgent);
+      showSystemNotification(title, body, `crip-all-aboard-${activeShip.id}-${tier}`);
+    };
+
+    if (diffMs <= 30 * 60 * 1000) {
+      fireMilestone('30');
+    } else if (diffMs <= 60 * 60 * 1000) {
+      fireMilestone('60');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reminded, timeLeft.days, timeLeft.hours, timeLeft.minutes, timeLeft.expired, activeShip?.id, currentLang]);
+
+  const toggleReminder = async () => {
     const nextState = !reminded;
     setReminded(nextState);
     try {
@@ -93,9 +208,41 @@ export default function ShipStatusCard({ hideAlert = false }) {
     } catch {
       // Ignore storage restrictions
     }
-    if (nextState) {
-      if ('Notification' in window && Notification.permission !== 'granted') {
-        Notification.requestPermission();
+
+    if (!nextState) {
+      setActiveReminderBanner(null);
+      return;
+    }
+
+    const perm = await requestNotificationPermissionSafe();
+    setNotifPerm(perm);
+    playReminderChime(false);
+
+    if (timeLeft.targetDate && !timeLeft.expired && activeShip) {
+      const targetMs = timeLeft.targetDate.getTime();
+      const diffMs = targetMs - Date.now();
+      const shipName = activeShip.name || 'Cruise Ship';
+      const allAboardClock = formatClockHHMM(timeLeft.targetDate);
+      const remClock = formatClockHHMM(new Date(targetMs - 60 * 60 * 1000));
+
+      if (diffMs <= 60 * 60 * 1000) {
+        const urgent = diffMs <= 30 * 60 * 1000;
+        const minsLeft = Math.max(1, Math.ceil(diffMs / 60000));
+        const title = urgent ? pickRem(REMINDER_UI.alert30Title) : pickRem(REMINDER_UI.alert60Title);
+        const bodyFn = REMINDER_UI.alertBody[currentLang] || REMINDER_UI.alertBody.en;
+        const body = bodyFn(shipName, minsLeft, allAboardClock);
+        setActiveReminderBanner({ tier: urgent ? '30' : '60', urgent, title, body });
+        if (perm === 'granted') {
+          showSystemNotification(title, body, `crip-all-aboard-${activeShip.id}-now`);
+        }
+      } else if (perm === 'granted') {
+        const confirmTitle = pickRem(REMINDER_UI.confirmedTitle);
+        const confirmBodyFn = REMINDER_UI.confirmedBody[currentLang] || REMINDER_UI.confirmedBody.en;
+        showSystemNotification(
+          confirmTitle,
+          confirmBodyFn(shipName, remClock, allAboardClock),
+          `crip-all-aboard-${activeShip.id}-confirm`
+        );
       }
     }
   };
@@ -106,7 +253,6 @@ export default function ShipStatusCard({ hideAlert = false }) {
       : null;
 
   const weatherCond = pickLocalized(weather.condition, currentLang);
-  const berthText = localizeBerth(activeShip?.berth, currentLang);
   const overnight = isShipOvernight(activeShip);
   const stayNights = getStayNights(activeShip);
   const overnightNoteText = overnight
@@ -206,21 +352,40 @@ export default function ShipStatusCard({ hideAlert = false }) {
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white break-words">
               {activeShip?.name}
             </h1>
-            <p className="text-xs text-slate-300 font-medium flex items-center space-x-1">
-              <Compass className="w-3 h-3 text-teal shrink-0" />
-              <span>{berthText}</span>
-            </p>
           </div>
 
-          {/* Weather Tag */}
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl px-3 py-1.5 text-right border border-white/10 shrink-0">
-            <div className="flex items-center space-x-1 justify-end text-amber-300 font-black text-sm">
-              <Sun className="w-4 h-4 animate-spin-slow" />
-              <span>{weather.temp || '29°C'}</span>
+          {/* Live Auto-Fetched Weather Tag (Cam Ranh International Port) */}
+          <div
+            className="bg-white/10 backdrop-blur-md rounded-2xl px-3 py-1.5 text-right border border-white/10 shrink-0"
+            title={
+              liveWeather
+                ? `Cam Ranh Port (${liveWeather.source})`
+                : 'Cam Ranh International Port'
+            }
+          >
+            <div className="flex items-center space-x-1.5 justify-end text-amber-300 font-black text-sm">
+              {renderWeatherIcon(weather.icon)}
+              <span>{weather.temp || '--°C'}</span>
             </div>
-            <p className="text-[11px] text-slate-300 font-medium truncate max-w-[110px]">
+            <p className="text-[11px] text-slate-200 font-medium truncate max-w-[125px]">
               {weatherCond}
             </p>
+            {(liveWeather?.humidity != null || liveWeather?.windKmh != null) && (
+              <div className="flex items-center justify-end space-x-2 text-[9px] text-slate-300/90 font-semibold mt-0.5">
+                {liveWeather.humidity != null && (
+                  <span className="inline-flex items-center space-x-0.5">
+                    <Droplets className="w-2.5 h-2.5 text-sky-300" />
+                    <span>{liveWeather.humidity}%</span>
+                  </span>
+                )}
+                {liveWeather.windKmh != null && (
+                  <span className="inline-flex items-center space-x-0.5">
+                    <Wind className="w-2.5 h-2.5 text-teal-light" />
+                    <span>{liveWeather.windKmh} km/h</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -249,8 +414,8 @@ export default function ShipStatusCard({ hideAlert = false }) {
         )}
 
         {/* ALL ABOARD COUNTDOWN */}
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 relative z-10">
-          <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 relative z-10 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase text-amber-300 flex items-center space-x-1.5 flex-wrap">
               <Clock className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -263,21 +428,49 @@ export default function ShipStatusCard({ hideAlert = false }) {
             </span>
 
             {/* 60m reminder button */}
-            <button
-              type="button"
-              onClick={toggleReminder}
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center space-x-1 transition-all shrink-0 ${
-                reminded
-                  ? 'bg-teal text-white shadow-sm'
-                  : 'bg-white/20 text-slate-200 hover:bg-white/30'
+            {!timeLeft.expired && (
+              <button
+                type="button"
+                onClick={toggleReminder}
+                className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center space-x-1 transition-all shrink-0 ${
+                  reminded
+                    ? 'bg-teal text-white shadow-sm'
+                    : 'bg-white/20 text-slate-200 hover:bg-white/30'
+                }`}
+              >
+                {reminded ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
+                <span>
+                  {reminded ? t('remindedText', currentLang) : t('remind60Min', currentLang)}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Live Triggered 60m / 30m In-App Alert Banner */}
+          {activeReminderBanner && !timeLeft.expired && (
+            <div
+              className={`rounded-xl p-3 border flex items-start justify-between gap-2 shadow-lg ${
+                activeReminderBanner.urgent
+                  ? 'bg-sos text-white border-rose-300/60 animate-pulse'
+                  : 'bg-amber-500/95 text-slate-950 border-amber-200'
               }`}
             >
-              {reminded ? <BellRing className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
-              <span>
-                {reminded ? t('remindedText', currentLang) : t('remind60Min', currentLang)}
-              </span>
-            </button>
-          </div>
+              <div className="space-y-0.5 min-w-0">
+                <p className="text-xs font-black leading-snug">{activeReminderBanner.title}</p>
+                <p className="text-[11px] font-semibold leading-relaxed opacity-95">
+                  {activeReminderBanner.body}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveReminderBanner(null)}
+                className="p-1 rounded-lg bg-black/15 hover:bg-black/25 shrink-0"
+                title={pickRem(REMINDER_UI.dismissLabel)}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Countdown Clock Digit Boxes */}
           {timeLeft.expired ? (
@@ -324,6 +517,41 @@ export default function ShipStatusCard({ hideAlert = false }) {
                   {t('countdownSecs', currentLang)}
                 </span>
               </div>
+            </div>
+          )}
+
+          {/* Active Reminder Confirmation + 1-Tap Phone Calendar Alarm (.ics) */}
+          {reminded && !timeLeft.expired && reminderTimeDate && (
+            <div className="bg-teal/15 border border-teal/35 rounded-xl px-3 py-2 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-teal-light leading-snug">
+                  ⏰ {pickRem(REMINDER_UI.scheduledPrefix)}{' '}
+                  <strong className="text-white">{formatClockHHMM(reminderTimeDate)}</strong>{' '}
+                  {pickRem(REMINDER_UI.scheduledSuffix)}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadAllAboardCalendar({
+                      shipName: activeShip?.name || 'Cruise Ship',
+                      targetDate: timeLeft.targetDate,
+                      lang: currentLang,
+                    })
+                  }
+                  className="text-[10px] font-black bg-white/15 hover:bg-teal text-white border border-white/25 hover:border-teal px-2.5 py-1 rounded-lg inline-flex items-center space-x-1 transition-all shrink-0"
+                  title={pickRem(REMINDER_UI.calendarHint)}
+                >
+                  <CalendarPlus className="w-3 h-3" />
+                  <span>{pickRem(REMINDER_UI.addToCalendar)}</span>
+                </button>
+              </div>
+
+              <p className="text-[10px] text-slate-300 leading-snug">
+                {notifPerm === 'denied'
+                  ? pickRem(REMINDER_UI.notifBlockedHint)
+                  : pickRem(REMINDER_UI.calendarHint)}
+              </p>
             </div>
           )}
         </div>

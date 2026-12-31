@@ -76,13 +76,12 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
       : [];
 
   const shipLines = activeShips.map((s, idx) => {
-    const berthLabel = typeof s.berth === 'object' ? pickText(s.berth, lang) : s.berth || 'N/A';
     const overnightTag = s.isOvernight ? ' [OVERNIGHT STAY]' : ' [Same-Day]';
     const arrStr = [s.arrivalDate, s.arrivalTime].filter(Boolean).join(' ') || 'N/A';
     const allStr = [s.allAboardDate, s.allAboardTime].filter(Boolean).join(' ') || 'N/A';
     const depStr = [s.departureDate, s.departureTime].filter(Boolean).join(' ') || 'N/A';
     const note = s.isOvernight && s.overnightNote ? ` | Overnight Note: ${pickText(s.overnightNote, lang)}` : '';
-    return `- Ship ${idx + 1}: ${s.name || 'N/A'}${overnightTag} | Berth: ${berthLabel} | Arrival: ${arrStr} | All Aboard Cutoff: ${allStr} | Departure: ${depStr}${note}`;
+    return `- Ship ${idx + 1}: ${s.name || 'N/A'}${overnightTag} | Arrival: ${arrStr} | All Aboard Cutoff: ${allStr} | Departure: ${depStr}${note}`;
   });
 
   return [
