@@ -523,6 +523,74 @@ export async function fetchSessionMessages(sessionId, fallbackConfig = null) {
   return Array.isArray(found?.messages) ? found.messages : [];
 }
 
+const CLIENT_GOOGLE_TL = {
+  vi: 'vi',
+  en: 'en',
+  zh: 'zh-CN',
+  kr: 'ko',
+  ko: 'ko',
+};
+
+export function detectEffectiveLanguage(text = '', fallbackLang = 'en') {
+  const raw = String(text || '');
+  if (/[\uAC00-\uD7AF]/.test(raw)) return 'kr';
+  if (/[\u4E00-\u9FFF]/.test(raw)) return 'zh';
+  const norm = String(fallbackLang || 'en').trim().toLowerCase();
+  if (norm === 'ko') return 'kr';
+  return norm || 'en';
+}
+
+/**
+ * Translate SOS chat message reliably:
+ * 1) Calls Vercel serverless `/api/sos-notify` (Gemini -> Google GTX -> MyMemory)
+ * 2) Falls back to client-side Google GTX if `/api/sos-notify` returns empty (e.g. local dev / transient failure)
+ */
+export async function translateSosText(text, targetLang, sourceLang = 'auto') {
+  const clean = String(text || '').trim();
+  const target = String(targetLang || '').trim().toLowerCase();
+  if (!clean || !target) return '';
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return '';
+
+  // 1. Server API (primary)
+  const apiRes = await triggerSosNotifyApi({
+    mode: 'translate',
+    text: clean,
+    targetLang: target,
+    sourceLang,
+  });
+  if (apiRes?.translatedText && String(apiRes.translatedText).trim()) {
+    return String(apiRes.translatedText).trim();
+  }
+
+  // 2. Direct client-side Google GTX fallback (zero key, CORS-open)
+  try {
+    const tl = CLIENT_GOOGLE_TL[target] || 'en';
+    const sl =
+      sourceLang && sourceLang !== 'auto'
+        ? CLIENT_GOOGLE_TL[String(sourceLang).toLowerCase()] || 'auto'
+        : 'auto';
+    if (sl !== 'auto' && sl === tl) return '';
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+      sl
+    )}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(clean)}`;
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    const segments = Array.isArray(data?.[0]) ? data[0] : [];
+    const out = segments
+      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+      .join('')
+      .trim();
+    return out;
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Send a passenger SOS message -> triage priority -> cooldown-aware Discord notify -> persist Realtime
  */
@@ -538,6 +606,7 @@ export async function sendPassengerSosMessage({
   const cleanText = String(text || '').trim();
   if (!cleanText) return { ok: false };
 
+  const effectiveLang = detectEffectiveLanguage(cleanText, language);
   const detectedPriority = classifySosPriority(cleanText);
   const allowDiscord = discordNotifyEnabled && shouldSendDiscordNow(detectedPriority);
 
@@ -546,14 +615,17 @@ export async function sendPassengerSosMessage({
     sessionId,
     text: cleanText,
     shipName,
-    language,
+    language: effectiveLang,
     passengerLabel,
     priority: detectedPriority,
     gps,
     discordNotifyEnabled: allowDiscord,
   });
 
-  const translatedText = notifyRes?.translatedText || '';
+  let translatedText = notifyRes?.translatedText || '';
+  if (!translatedText && effectiveLang !== 'vi') {
+    translatedText = await translateSosText(cleanText, 'vi', effectiveLang);
+  }
   const useDedicated = await checkDedicatedTables();
   const nowIso = new Date().toISOString();
 
@@ -571,7 +643,7 @@ export async function sendPassengerSosMessage({
       const basePayload = {
         id: sessionId,
         ship_name: shipName || existingSession?.ship_name || '',
-        language: language || existingSession?.language || 'en',
+        language: effectiveLang || existingSession?.language || 'en',
         passenger_label: passengerLabel || existingSession?.passenger_label || '',
         status: 'open',
         unread_admin: nextUnread,
@@ -615,7 +687,7 @@ export async function sendPassengerSosMessage({
     translatedText,
     gps,
     shipName,
-    language,
+    language: effectiveLang,
     passengerLabel,
     priority: detectedPriority,
   });
@@ -623,7 +695,7 @@ export async function sendPassengerSosMessage({
 }
 
 /**
- * Send an Admin reply (supports direct pre-translated quick replies OR auto-translation via Gemini)
+ * Send an Admin/Staff reply (supports direct pre-translated quick replies OR resilient auto-translation)
  */
 export async function sendAdminSosReply({
   sessionId,
@@ -638,15 +710,11 @@ export async function sendAdminSosReply({
   if (!cleanText || !sessionId) return { ok: false };
 
   const effectiveSenderName = String(senderName || staffName || 'Trực ban Cảng').trim();
+  const targetLang = String(passengerLang || 'en').trim().toLowerCase();
 
   let translatedText = String(presetTranslatedText || '').trim();
-  if (!translatedText && autoTranslate && passengerLang && passengerLang !== 'vi') {
-    const tr = await triggerSosNotifyApi({
-      mode: 'translate',
-      text: cleanText,
-      targetLang: passengerLang,
-    });
-    translatedText = tr?.translatedText || '';
+  if (!translatedText && autoTranslate && targetLang && targetLang !== 'vi') {
+    translatedText = await translateSosText(cleanText, targetLang, 'vi');
   }
 
   const useDedicated = await checkDedicatedTables();

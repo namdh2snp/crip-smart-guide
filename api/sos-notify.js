@@ -24,6 +24,23 @@ const TARGET_LANG_NAME = {
   en: 'English',
   zh: 'Simplified Chinese',
   kr: 'Korean',
+  ko: 'Korean',
+};
+
+const GOOGLE_LANG_CODE = {
+  vi: 'vi',
+  en: 'en',
+  zh: 'zh-CN',
+  kr: 'ko',
+  ko: 'ko',
+};
+
+const MYMEMORY_LANG_CODE = {
+  vi: 'vi',
+  en: 'en',
+  zh: 'zh-CN',
+  kr: 'ko',
+  ko: 'ko',
 };
 
 const DISCORD_COLORS = {
@@ -40,19 +57,28 @@ function cleanEnvVal(val = '') {
     .trim();
 }
 
-async function translateTextIfAvailable(text, targetLang) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || !text || !targetLang) return '';
+function normalizeLangKey(lang = '') {
+  const k = String(lang || '').trim().toLowerCase();
+  if (k === 'ko' || k.startsWith('ko-')) return 'kr';
+  if (k.startsWith('zh')) return 'zh';
+  if (k.startsWith('vi')) return 'vi';
+  if (k.startsWith('en')) return 'en';
+  return k || 'en';
+}
 
-  const targetName = TARGET_LANG_NAME[targetLang] || 'Vietnamese';
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+async function translateWithGemini(text, targetKey) {
+  const apiKey = cleanEnvVal(process.env.GEMINI_API_KEY);
+  if (!apiKey) return '';
+
+  const targetName = TARGET_LANG_NAME[targetKey] || 'English';
+  const model = cleanEnvVal(process.env.GEMINI_MODEL) || 'gemini-2.5-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 5500);
     const resp = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -69,7 +95,7 @@ async function translateTextIfAvailable(text, targetLang) {
         ],
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 250,
+          maxOutputTokens: 300,
         },
       }),
       signal: controller.signal,
@@ -85,6 +111,99 @@ async function translateTextIfAvailable(text, targetLang) {
   } catch {
     return '';
   }
+}
+
+async function translateWithGoogleGtx(text, targetKey, sourceKey = 'auto') {
+  const tl = GOOGLE_LANG_CODE[targetKey] || 'en';
+  const sl = sourceKey && sourceKey !== 'auto' ? GOOGLE_LANG_CODE[sourceKey] || 'auto' : 'auto';
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+    sl
+  )}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+    const resp = await fetch(url, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        Accept: 'application/json, text/plain, */*',
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    const segments = Array.isArray(data?.[0]) ? data[0] : [];
+    const out = segments
+      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+      .join('')
+      .trim();
+    return out;
+  } catch {
+    return '';
+  }
+}
+
+async function translateWithMyMemory(text, targetKey, sourceKey = 'vi') {
+  const tl = MYMEMORY_LANG_CODE[targetKey] || 'en';
+  const sl = MYMEMORY_LANG_CODE[sourceKey] || (tl === 'vi' ? 'en' : 'vi');
+  if (sl === tl) return '';
+
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+    text.slice(0, 500)
+  )}&langpair=${encodeURIComponent(`${sl}|${tl}`)}`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    const out = String(data?.responseData?.translatedText || '').trim();
+    if (
+      Number(data?.responseStatus) === 200 &&
+      out &&
+      !/MYMEMORY WARNING|INVALID LANGUAGE|QUERY LENGTH LIMIT/i.test(out)
+    ) {
+      return out;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+async function translateTextResilient(text, targetLang, sourceLang = 'auto') {
+  const clean = String(text || '').trim();
+  if (!clean || !targetLang) return { translatedText: '', provider: 'none' };
+
+  const targetKey = normalizeLangKey(targetLang);
+  const sourceKey = sourceLang && sourceLang !== 'auto' ? normalizeLangKey(sourceLang) : 'auto';
+  if (sourceKey !== 'auto' && sourceKey === targetKey) {
+    return { translatedText: '', provider: 'same-lang' };
+  }
+
+  // Tier 1: Gemini (if GEMINI_API_KEY is configured)
+  const geminiOut = await translateWithGemini(clean, targetKey);
+  if (geminiOut) {
+    return { translatedText: geminiOut, provider: 'gemini' };
+  }
+
+  // Tier 2: Free Google Translate GTX endpoint (zero API key required)
+  const gtxOut = await translateWithGoogleGtx(clean, targetKey, sourceKey);
+  if (gtxOut) {
+    return { translatedText: gtxOut, provider: 'google-gtx' };
+  }
+
+  // Tier 3: Free MyMemory Translation API backup
+  const mmOut = await translateWithMyMemory(clean, targetKey, sourceKey === 'auto' ? (targetKey === 'vi' ? 'en' : 'vi') : sourceKey);
+  if (mmOut) {
+    return { translatedText: mmOut, provider: 'mymemory' };
+  }
+
+  return { translatedText: '', provider: 'failed' };
 }
 
 async function sendDiscordWebhook(payload) {
@@ -218,21 +337,28 @@ export default async function handler(req, res) {
     });
   }
 
-  // 2. Translation-only mode (for Admin replying in Vietnamese to EN/ZH/KR passenger)
+  // 2. Translation-only mode (for Staff/Admin replying to EN/ZH/KR passenger, or passenger live auto-translate)
   if (mode === 'translate') {
     const text = String(body.text || '').trim().slice(0, 1000);
     const targetLang = String(body.targetLang || 'en').trim();
-    const translatedText = await translateTextIfAvailable(text, targetLang);
+    const sourceLang = String(body.sourceLang || 'auto').trim();
+    const { translatedText, provider } = await translateTextResilient(text, targetLang, sourceLang);
     return res.status(200).json({
       ok: true,
       translatedText,
+      provider,
     });
   }
 
   // 3. Passenger SOS message -> auto-translate to VI (if non-VI) + send Discord Webhook Embed
   const sessionId = String(body.sessionId || '').trim();
   const text = String(body.text || '').trim().slice(0, 1500);
-  const language = String(body.language || 'en').trim();
+  let language = normalizeLangKey(body.language || 'en');
+  if (/[\uAC00-\uD7AF]/.test(text)) {
+    language = 'kr';
+  } else if (/[\u4E00-\u9FFF]/.test(text)) {
+    language = 'zh';
+  }
   const shipName = String(body.shipName || '').trim();
   const passengerLabel = String(body.passengerLabel || '').trim();
   const rawPriority = String(body.priority || 'normal').trim().toLowerCase();
@@ -246,7 +372,8 @@ export default async function handler(req, res) {
 
   let translatedText = '';
   if (language !== 'vi') {
-    translatedText = await translateTextIfAvailable(text, 'vi');
+    const tr = await translateTextResilient(text, 'vi', language);
+    translatedText = tr.translatedText;
   }
 
   let discordResult = { sent: false, configured: false, reason: 'Cooldown or disabled' };

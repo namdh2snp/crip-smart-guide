@@ -55,6 +55,7 @@ export default function AdminSosChatInbox({
   const [messages, setMessages] = useState([]);
   const [replyText, setReplyText] = useState('');
   const [autoTranslate, setAutoTranslate] = useState(true);
+  const [replyLangOverride, setReplyLangOverride] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [storageMode, setStorageMode] = useState('checking');
@@ -191,10 +192,12 @@ export default function AdminSosChatInbox({
   }, [sessions, filterMode, shipFilter, searchQuery]);
 
   const selectedSession = sessions.find((s) => s.id === selectedSessionId) || null;
+  const effectiveReplyLang = replyLangOverride || selectedSession?.language || 'en';
   const totalUnreadMsgs = sessions.reduce((sum, s) => sum + (Number(s.unread_admin) || 0), 0);
 
   const handleSelectSession = async (sess) => {
     setSelectedSessionId(sess.id);
+    setReplyLangOverride('');
     if (Number(sess.unread_admin) > 0) {
       await updateSosSessionStatus(sess.id, { unread_admin: 0 });
       setSessions((prev) =>
@@ -226,7 +229,7 @@ export default function AdminSosChatInbox({
       const res = await sendAdminSosReply({
         sessionId: selectedSession.id,
         text: replyText.trim(),
-        passengerLang: selectedSession.language || 'en',
+        passengerLang: effectiveReplyLang,
         autoTranslate,
         staffName: selectedSession.assigned_to || effectiveStaff,
         senderName: effectiveStaff,
@@ -243,9 +246,9 @@ export default function AdminSosChatInbox({
 
   const handleSendQuickReply = async (qr) => {
     if (!selectedSession || sending) return;
-    const pLang = selectedSession.language || 'en';
+    const pLang = effectiveReplyLang;
     const viText = qr.text.vi;
-    const preTranslated = pLang !== 'vi' ? qr.text[pLang] || qr.text.en : '';
+    const preTranslated = autoTranslate && pLang !== 'vi' ? qr.text[pLang] || qr.text.en : '';
     const effectiveStaff = staffName.trim() || 'Trực ban Cảng';
     if (!lockedStaffName) saveAdminStaffName(effectiveStaff);
 
@@ -798,8 +801,8 @@ export default function AdminSosChatInbox({
                       </div>
                     )}
 
-                  {selectedSession.language && selectedSession.language !== 'vi' && (
-                    <label className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-600 cursor-pointer">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={autoTranslate}
@@ -807,12 +810,25 @@ export default function AdminSosChatInbox({
                         className="rounded text-teal focus:ring-teal"
                       />
                       <Languages className="w-3.5 h-3.5 text-teal" />
-                      <span>
-                        Tự động dịch câu trả lời tiếng Việt sang{' '}
-                        <strong>{selectedSession.language.toUpperCase()}</strong>
-                      </span>
+                      <span>Tự động dịch câu trả lời sang:</span>
                     </label>
-                  )}
+
+                    <select
+                      value={replyLangOverride}
+                      onChange={(e) => setReplyLangOverride(e.target.value)}
+                      disabled={!autoTranslate}
+                      className="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-navy disabled:opacity-50"
+                      title="Chọn ngôn ngữ dịch cho hành khách"
+                    >
+                      <option value="">
+                        Tự theo khách ({LANG_BADGE[selectedSession.language] || (selectedSession.language || 'EN').toUpperCase()})
+                      </option>
+                      <option value="en">🇬🇧 Tiếng Anh (EN)</option>
+                      <option value="zh">🇨🇳 Tiếng Trung (ZH)</option>
+                      <option value="kr">🇰🇷 Tiếng Hàn (KR)</option>
+                      <option value="vi">🇻🇳 Tiếng Việt (Không dịch)</option>
+                    </select>
+                  </div>
 
                   <div className="flex items-center gap-2">
                     <input

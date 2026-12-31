@@ -10,7 +10,9 @@ import {
   fetchSessionMeta,
   fetchSessionMessages,
   sendPassengerSosMessage,
+  updateSosSessionStatus,
   subscribeSessionMessages,
+  translateSosText,
   buildWhatsAppDirectUrl,
   buildZaloDirectUrl,
   buildSosForwardText,
@@ -189,13 +191,24 @@ export default function SosLiveChat({ compact = false } = {}) {
   const [sending, setSending] = useState(false);
   const [deliveryToast, setDeliveryToast] = useState('');
   const [zaloToast, setZaloToast] = useState(false);
+  const [liveTranslations, setLiveTranslations] = useState({});
 
   const listRef = useRef(null);
+  const pendingTranslationsRef = useRef(new Set());
 
   const pick = (obj) => obj?.[currentLang] || obj?.en || obj?.vi || '';
   const officerName = pickLocalized(sosChatCfg.dutyOfficerName, currentLang) || pick(UI.officerLabel);
   const welcomeMsg = pickLocalized(sosChatCfg.welcomeMessage, currentLang);
   const quickPrompts = UI.quickPrompts[currentLang] || UI.quickPrompts.en;
+
+  const isStoredTranslationMatchingLang = (translated, lang) => {
+    const t = String(translated || '').trim();
+    if (!t) return false;
+    if (lang === 'zh') return /[\u4E00-\u9FFF]/.test(t);
+    if (lang === 'kr') return /[\uAC00-\uD7AF]/.test(t);
+    if (lang === 'en') return !/[\u4E00-\u9FFF\uAC00-\uD7AF]/.test(t);
+    return true;
+  };
 
   const refreshMessages = async () => {
     const [list, meta] = await Promise.all([
@@ -220,6 +233,56 @@ export default function SosLiveChat({ compact = false } = {}) {
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEnabled, sessionId]);
+
+  // Keep session language in sync when passenger switches site language mid-chat
+  useEffect(() => {
+    if (!isEnabled || !sessionMeta?.id || !currentLang) return;
+    if (sessionMeta.language !== currentLang) {
+      updateSosSessionStatus(sessionMeta.id, { language: currentLang })
+        .then(() => {
+          setSessionMeta((prev) => (prev ? { ...prev, language: currentLang } : prev));
+        })
+        .catch(() => {});
+    }
+  }, [isEnabled, sessionMeta?.id, sessionMeta?.language, currentLang]);
+
+  // Live fallback translation for any staff reply missing translation or from a different language
+  useEffect(() => {
+    if (!isEnabled || !currentLang || currentLang === 'vi') return undefined;
+    let cancelled = false;
+
+    const toTranslate = messages.filter((msg) => {
+      if (msg.sender !== 'admin' || !msg.text) return false;
+      const cacheKey = `${msg.id}::${currentLang}`;
+      if (liveTranslations[cacheKey] || pendingTranslationsRef.current.has(cacheKey)) {
+        return false;
+      }
+      if (isStoredTranslationMatchingLang(msg.translated_text, currentLang)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (toTranslate.length === 0) return undefined;
+
+    toTranslate.forEach((msg) => {
+      const cacheKey = `${msg.id}::${currentLang}`;
+      pendingTranslationsRef.current.add(cacheKey);
+      translateSosText(msg.text, currentLang, 'vi')
+        .then((translated) => {
+          if (!cancelled && translated && translated !== msg.text) {
+            setLiveTranslations((prev) => ({ ...prev, [cacheKey]: translated }));
+          }
+        })
+        .finally(() => {
+          pendingTranslationsRef.current.delete(cacheKey);
+        });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEnabled, messages, currentLang, liveTranslations]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -404,10 +467,15 @@ export default function SosLiveChat({ compact = false } = {}) {
           {/* Live Messages */}
           {messages.map((msg) => {
             const isPassenger = msg.sender === 'passenger';
-            const displayAdminText =
-              !isPassenger && currentLang !== 'vi' && msg.translated_text
-                ? msg.translated_text
-                : msg.text;
+            const liveTr = liveTranslations[`${msg.id}::${currentLang}`] || '';
+            const resolvedTranslated =
+              !isPassenger && currentLang !== 'vi'
+                ? liveTr ||
+                  (isStoredTranslationMatchingLang(msg.translated_text, currentLang)
+                    ? msg.translated_text
+                    : '')
+                : '';
+            const displayAdminText = resolvedTranslated || msg.text;
 
             return (
               <div
@@ -445,8 +513,8 @@ export default function SosLiveChat({ compact = false } = {}) {
 
                   {!isPassenger &&
                     currentLang !== 'vi' &&
-                    msg.translated_text &&
-                    msg.translated_text !== msg.text && (
+                    resolvedTranslated &&
+                    resolvedTranslated !== msg.text && (
                       <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-1">
                         {msg.text}
                       </p>
