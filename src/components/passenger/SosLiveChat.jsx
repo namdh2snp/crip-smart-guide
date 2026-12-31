@@ -169,7 +169,7 @@ const UI = {
   },
 };
 
-export default function SosLiveChat() {
+export default function SosLiveChat({ compact = false } = {}) {
   const { config } = useConfig();
   const { currentLang } = useLanguage();
 
@@ -382,7 +382,9 @@ export default function SosLiveChat() {
         {/* Live 2-Way Messages Stream */}
         <div
           ref={listRef}
-          className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5 max-h-64 overflow-y-auto"
+          className={`bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5 overflow-y-auto ${
+            compact ? 'max-h-48' : 'max-h-64'
+          }`}
         >
           {/* Welcome message from Duty Officer */}
           {welcomeMsg && (

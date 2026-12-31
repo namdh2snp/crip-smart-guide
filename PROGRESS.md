@@ -231,7 +231,9 @@ npm run preview
   - Mở rộng `supabase/sos_chat.sql` (thêm idempotent `priority`, `assigned_to`, index sắp xếp ưu tiên) kèm cơ chế tương thích ngược an toàn trên `src/utils/sosChat.js` nếu DB chưa chạy lại SQL.
   - Tự động phân loại 3 mức độ ưu tiên 4 ngôn ngữ (`classifySosPriority`: 🚨 Khẩn cấp y tế/an ninh/thất lạc người → 🟠 Ưu tiên cao lỡ xe/taxi/hộ chiếu → 🔵 Thường), chống spam Telegram theo phiên 25 giây (riêng ca khẩn cấp báo ngay) và gắn tiêu đề mức độ ưu tiên trong `api/sos-notify.js`.
   - Nâng cấp `AdminSosChatInbox.jsx`: thanh nhận dạng ca trực nhiều nhân viên, nút **Nhận xử lý / Nhả ca** (`assigned_to`) chống trả lời trùng, thanh lọc nhanh (*Tất cả / 🚨 Khẩn cấp / Chưa đọc / Chưa nhận / Đang mở / Đã xử lý*), lọc theo **Tên tàu**, tìm kiếm nhanh, **6 câu trả lời mẫu 1 chạm soạn sẵn 4 ngôn ngữ (`VI/EN/ZH/KR`)**, và chuông báo Web Audio tự động cho tin mới.
-  - Nâng cấp `SosLiveChat.jsx`: hiển thị thông báo tự động xác nhận tiếp nhận (Auto-Acknowledge 4 ngôn ngữ) khi khách đang chờ và huy hiệu trực tiếp khi đã có trực ban nhận xử lý; nâng cache `public/sw.js` lên `v9`.
+  - Nâng cấp `SosLiveChat.jsx`: hiển thị thông báo tự động xác nhận tiếp nhận (Auto-Acknowledge 4 ngôn ngữ) khi khách đang chờ và huy hiệu trực tiếp khi đã có trực ban nhận xử lý; nâng cache `public/sw.js` lên `v9` (`451d0aa`).
+  - Tích hợp đồng bộ khung **Chat hỗ trợ trực tiếp SOS (`<SosLiveChat compact />`)** vào cả **Modal nút SOS đỏ (`EmergencyModal.jsx`)** bên cạnh Tab **An toàn & SOS (`SafetySosPanel.jsx`)**, dùng tên kênh Realtime riêng theo từng phiên mount trong `sosChat.js` để không xung đột khi mở song song và nâng cache `public/sw.js` lên `v10`.
+
 
 
 

@@ -6,6 +6,7 @@ import {
   buildInboundToPortUrl,
   buildReturnToPortViaRouteUrl,
 } from '../../utils/maps';
+import SosLiveChat from '../passenger/SosLiveChat';
 import { X, Phone, MapPin, ShieldAlert, Car, Navigation, ExternalLink } from 'lucide-react';
 
 export default function EmergencyModal({ isOpen, onClose }) {
@@ -142,6 +143,9 @@ export default function EmergencyModal({ isOpen, onClose }) {
               </div>
             )}
           </div>
+
+          {/* DIRECT LIVE CHAT WITH PORT DUTY OFFICER (synced with SOS Tab) */}
+          <SosLiveChat compact />
 
           {/* EMERGENCY CONTACTS LIST */}
           <div>

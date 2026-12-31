@@ -38,7 +38,10 @@ create table if not exists public.sos_chat_messages (
 create index if not exists idx_sos_messages_session_time
   on public.sos_chat_messages (session_id, created_at);
 
--- 3. Row Level Security (public passenger & admin CMS access)
+-- 3. Row Level Security & Grants (public passenger & admin CMS access)
+grant select, insert, update, delete on public.sos_chat_sessions to anon, authenticated;
+grant select, insert, update, delete on public.sos_chat_messages to anon, authenticated;
+
 alter table public.sos_chat_sessions enable row level security;
 alter table public.sos_chat_messages enable row level security;
 

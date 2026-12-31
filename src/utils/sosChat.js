@@ -298,14 +298,14 @@ export async function checkDedicatedTables() {
       .from('sos_chat_sessions')
       .select('id')
       .limit(1);
-    if (error && isMissingTableError(error)) {
-      dedicatedTablesAvailable = false;
+    if (error) {
+      if (isMissingTableError(error) || String(error.code || '') === '42501' || Number(error.status) === 401 || Number(error.status) === 403) {
+        dedicatedTablesAvailable = false;
+      }
       return false;
     }
-    if (!error) {
-      dedicatedTablesAvailable = true;
-      return true;
-    }
+    dedicatedTablesAvailable = true;
+    return true;
   } catch {
     // Network/offline -> fallback
   }
@@ -755,11 +755,12 @@ export async function deleteSosSession(sessionId) {
 export function subscribeSessionMessages(sessionId, onChange) {
   if (!sessionId) return () => {};
   let channel = null;
+  const channelName = `sos-chat-msg-${sessionId}-${Math.random().toString(36).slice(2, 7)}`;
 
   checkDedicatedTables().then((useDedicated) => {
     if (!useDedicated) return;
     channel = supabase
-      .channel(`sos-chat-msg-${sessionId}`)
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
