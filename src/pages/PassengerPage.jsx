@@ -16,11 +16,27 @@ import SafetySosPanel from '../components/passenger/SafetySosPanel';
 import FeedbackForm from '../components/passenger/FeedbackForm';
 import { useLanguage } from '../context/LanguageContext';
 import { useConfig } from '../context/ConfigContext';
+import { translateSosText } from '../utils/sosChat';
 import { Settings, AlertCircle } from 'lucide-react';
+
+const VI_DIACRITICS_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+function isAlertTextMatchingLang(text, viText, lang) {
+  const clean = String(text || '').trim();
+  if (!clean) return false;
+  if (lang === 'vi') return true;
+  if (viText && clean.toLowerCase() === String(viText).trim().toLowerCase()) return false;
+  if (lang === 'zh') return /[\u4E00-\u9FFF]/.test(clean);
+  if (lang === 'kr') return /[\uAC00-\uD7AF]/.test(clean);
+  if (lang === 'en') return !VI_DIACRITICS_RE.test(clean);
+  return true;
+}
 
 export default function PassengerPage() {
   const [activeTab, setActiveTab] = useState('ship');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [translatedAlerts, setTranslatedAlerts] = useState({});
   const { currentLang } = useLanguage();
   const { config, t } = useConfig();
 
@@ -31,10 +47,38 @@ export default function PassengerPage() {
     }
   }, [currentLang, t]);
 
-  const alertMsg = config.emergencyAlert?.enabled
-    ? (config.emergencyAlert.message?.[currentLang] ||
-        config.emergencyAlert.message?.en ||
-        config.emergencyAlert.message?.vi)
+  const rawAlertEnabled = Boolean(config.emergencyAlert?.enabled);
+  const rawAlertObj =
+    config.emergencyAlert?.message && typeof config.emergencyAlert.message === 'object'
+      ? config.emergencyAlert.message
+      : { vi: String(config.emergencyAlert?.message || '') };
+  const rawAlertVi = String(rawAlertObj.vi || '').trim();
+  const rawAlertForLang = String(rawAlertObj[currentLang] || '').trim();
+  const alertCacheKey = `${currentLang}::${rawAlertVi}`;
+
+  // If Admin wrote Vietnamese alert without translating EN/ZH/KR, auto-translate seamlessly
+  useEffect(() => {
+    if (!rawAlertEnabled || !rawAlertVi || currentLang === 'vi') return undefined;
+    if (isAlertTextMatchingLang(rawAlertForLang, rawAlertVi, currentLang)) return undefined;
+    if (translatedAlerts[alertCacheKey]) return undefined;
+
+    let cancelled = false;
+    translateSosText(rawAlertVi, currentLang, 'vi').then((tr) => {
+      if (!cancelled && tr) {
+        setTranslatedAlerts((prev) => ({ ...prev, [alertCacheKey]: tr }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawAlertEnabled, rawAlertVi, rawAlertForLang, currentLang, alertCacheKey, translatedAlerts]);
+
+  const alertMsg = rawAlertEnabled
+    ? currentLang === 'vi'
+      ? rawAlertVi || rawAlertObj.en || ''
+      : isAlertTextMatchingLang(rawAlertForLang, rawAlertVi, currentLang)
+      ? rawAlertForLang
+      : translatedAlerts[alertCacheKey] || rawAlertForLang || rawAlertObj.en || rawAlertVi
     : null;
 
   const handleSelectTab = (tabId) => {

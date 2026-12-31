@@ -187,7 +187,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
       const title = urgent ? pickRem(REMINDER_UI.alert30Title) : pickRem(REMINDER_UI.alert60Title);
       const body = bodyFn(shipName, minsLeft, allAboardClock);
 
-      setActiveReminderBanner({ tier, urgent, title, body });
+      setActiveReminderBanner({ tier, urgent });
       playReminderChime(urgent);
       showSystemNotification(title, body, `crip-all-aboard-${activeShip.id}-${tier}`);
     };
@@ -231,7 +231,7 @@ export default function ShipStatusCard({ hideAlert = false }) {
         const title = urgent ? pickRem(REMINDER_UI.alert30Title) : pickRem(REMINDER_UI.alert60Title);
         const bodyFn = REMINDER_UI.alertBody[currentLang] || REMINDER_UI.alertBody.en;
         const body = bodyFn(shipName, minsLeft, allAboardClock);
-        setActiveReminderBanner({ tier: urgent ? '30' : '60', urgent, title, body });
+        setActiveReminderBanner({ tier: urgent ? '30' : '60', urgent });
         if (perm === 'granted') {
           showSystemNotification(title, body, `crip-all-aboard-${activeShip.id}-now`);
         }
@@ -246,6 +246,26 @@ export default function ShipStatusCard({ hideAlert = false }) {
       }
     }
   };
+
+  // Recompute active reminder banner text dynamically whenever currentLang or countdown changes
+  const resolvedReminderBanner = useMemo(() => {
+    if (!activeReminderBanner || timeLeft.expired || !timeLeft.targetDate || !activeShip) {
+      return null;
+    }
+    const diffMs = Math.max(60000, timeLeft.targetDate.getTime() - Date.now());
+    const minsLeft = Math.max(1, Math.ceil(diffMs / 60000));
+    const urgent = activeReminderBanner.urgent || diffMs <= 30 * 60 * 1000;
+    const shipName = activeShip.name || 'Cruise Ship';
+    const allAboardClock = formatClockHHMM(timeLeft.targetDate);
+    const title = urgent ? pickRem(REMINDER_UI.alert30Title) : pickRem(REMINDER_UI.alert60Title);
+    const bodyFn = REMINDER_UI.alertBody[currentLang] || REMINDER_UI.alertBody.en;
+    return {
+      urgent,
+      title,
+      body: bodyFn(shipName, minsLeft, allAboardClock),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeReminderBanner, currentLang, timeLeft.days, timeLeft.hours, timeLeft.minutes, timeLeft.expired, timeLeft.targetDate, activeShip]);
 
   const alertMsg =
     !hideAlert && config.emergencyAlert?.enabled
@@ -447,18 +467,18 @@ export default function ShipStatusCard({ hideAlert = false }) {
           </div>
 
           {/* Live Triggered 60m / 30m In-App Alert Banner */}
-          {activeReminderBanner && !timeLeft.expired && (
+          {resolvedReminderBanner && !timeLeft.expired && (
             <div
               className={`rounded-xl p-3 border flex items-start justify-between gap-2 shadow-lg ${
-                activeReminderBanner.urgent
+                resolvedReminderBanner.urgent
                   ? 'bg-sos text-white border-rose-300/60 animate-pulse'
                   : 'bg-amber-500/95 text-slate-950 border-amber-200'
               }`}
             >
               <div className="space-y-0.5 min-w-0">
-                <p className="text-xs font-black leading-snug">{activeReminderBanner.title}</p>
+                <p className="text-xs font-black leading-snug">{resolvedReminderBanner.title}</p>
                 <p className="text-[11px] font-semibold leading-relaxed opacity-95">
-                  {activeReminderBanner.body}
+                  {resolvedReminderBanner.body}
                 </p>
               </div>
               <button

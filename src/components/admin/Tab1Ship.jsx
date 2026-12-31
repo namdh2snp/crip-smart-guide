@@ -13,6 +13,7 @@ import {
   fetchLivePortWeather,
   CRIP_COORDS,
 } from '../../utils/weather';
+import { translateSosText } from '../../utils/sosChat';
 import {
   Save,
   Check,
@@ -28,6 +29,8 @@ import {
   Droplets,
   Wind,
   Cloud,
+  Languages,
+  Loader2,
 } from 'lucide-react';
 
 const clone = (val) => JSON.parse(JSON.stringify(val ?? {}));
@@ -50,6 +53,7 @@ export default function Tab1Ship() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [wifi, setWifi] = useState(() => clone(config.wifi));
   const [alertConfig, setAlertConfig] = useState(() => clone(config.emergencyAlert));
+  const [translatingAlert, setTranslatingAlert] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const refreshLiveWeather = async (force = false) => {
@@ -157,6 +161,31 @@ export default function Tab1Ship() {
     });
   };
 
+  const handleAutoTranslateAlert = async () => {
+    const viText = String(alertConfig?.message?.vi || '').trim();
+    if (!viText || translatingAlert) return;
+    setTranslatingAlert(true);
+    try {
+      const [enTr, zhTr, krTr] = await Promise.all([
+        translateSosText(viText, 'en', 'vi'),
+        translateSosText(viText, 'zh', 'vi'),
+        translateSosText(viText, 'kr', 'vi'),
+      ]);
+      setAlertConfig((prev) => ({
+        ...prev,
+        message: {
+          ...(prev.message || {}),
+          vi: viText,
+          en: enTr || prev.message?.en || '',
+          zh: zhTr || prev.message?.zh || '',
+          kr: krTr || prev.message?.kr || '',
+        },
+      }));
+    } finally {
+      setTranslatingAlert(false);
+    }
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     const cleanedShips = ships.map((s, idx) => ({
@@ -176,12 +205,41 @@ export default function Tab1Ship() {
         : config.ship?.weather,
     };
 
+    let finalAlert = alertConfig;
+    const viAlert = String(alertConfig?.message?.vi || '').trim();
+    if (alertConfig?.enabled && viAlert) {
+      const prevVi = String(config.emergencyAlert?.message?.vi || '').trim();
+      const viChanged = viAlert !== prevVi;
+      const nextMsg = { ...(alertConfig.message || {}) };
+      const langsToFill = ['en', 'zh', 'kr'].filter((code) => {
+        const cur = String(nextMsg[code] || '').trim();
+        const prevVal = String(config.emergencyAlert?.message?.[code] || '').trim();
+        return !cur || cur === viAlert || (viChanged && cur === prevVal);
+      });
+
+      if (langsToFill.length > 0) {
+        setTranslatingAlert(true);
+        try {
+          const results = await Promise.all(
+            langsToFill.map((code) => translateSosText(viAlert, code, 'vi'))
+          );
+          langsToFill.forEach((code, idx) => {
+            if (results[idx]) nextMsg[code] = results[idx];
+          });
+          finalAlert = { ...alertConfig, message: nextMsg };
+          setAlertConfig(finalAlert);
+        } finally {
+          setTranslatingAlert(false);
+        }
+      }
+    }
+
     await updateConfig({
       ...config,
       ship: primaryShip,
       ships: cleanedShips,
       wifi,
-      emergencyAlert: alertConfig,
+      emergencyAlert: finalAlert,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -664,28 +722,49 @@ export default function Tab1Ship() {
         </div>
 
         {alertConfig.enabled && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            {LANGS.map(({ code, label }) => (
-              <div key={`alert-${code}`}>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {label}:
-                </label>
-                <textarea
-                  value={alertConfig.message?.[code] || ''}
-                  onChange={(e) =>
-                    setAlertConfig({
-                      ...alertConfig,
-                      message: {
-                        ...(alertConfig.message || {}),
-                        [code]: e.target.value,
-                      },
-                    })
-                  }
-                  rows="2"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
-                />
-              </div>
-            ))}
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Chỉ cần nhập <strong>Tiếng Việt</strong> rồi bấm dịch tự động (hoặc bấm Lưu, hệ thống cũng tự dịch sang EN/ZH/KR).
+              </span>
+              <button
+                type="button"
+                onClick={handleAutoTranslateAlert}
+                disabled={translatingAlert || !String(alertConfig?.message?.vi || '').trim()}
+                className="text-[11px] font-black bg-teal hover:bg-teal-dark disabled:opacity-50 text-white px-3 py-1.5 rounded-xl inline-flex items-center space-x-1.5 shadow-sm transition-all shrink-0"
+              >
+                {translatingAlert ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Languages className="w-3.5 h-3.5" />
+                )}
+                <span>{translatingAlert ? 'Đang dịch...' : 'Tự động dịch EN / ZH / KR'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {LANGS.map(({ code, label }) => (
+                <div key={`alert-${code}`}>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {label}:
+                  </label>
+                  <textarea
+                    value={alertConfig.message?.[code] || ''}
+                    onChange={(e) =>
+                      setAlertConfig({
+                        ...alertConfig,
+                        message: {
+                          ...(alertConfig.message || {}),
+                          [code]: e.target.value,
+                        },
+                      })
+                    }
+                    rows="2"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
