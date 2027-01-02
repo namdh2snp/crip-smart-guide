@@ -29,8 +29,8 @@ export function normalizeQuery(text = '') {
 }
 
 const STOP_WORDS = new Set([
-  'la', 'gi', 'o', 'dau', 'nao', 'the', 'cho', 'toi', 'hoi', 've', 'cua', 'co', 'khong', 'bao', 'nhieu', 'hay', 'va', 'cac', 'nhung', 'tai', 'duoc', 'muon', 'can', 'biet', 'xin', 'vui', 'long', 'voi', 'mot', 'nay', 'do', 'di', 'den',
-  'what', 'where', 'when', 'how', 'is', 'are', 'the', 'a', 'an', 'to', 'in', 'at', 'of', 'for', 'on', 'with', 'about', 'can', 'i', 'me', 'my', 'please', 'tell', 'need', 'want', 'do', 'does', 'there', 'any',
+  'la', 'gi', 'o', 'dau', 'nao', 'the', 'cho', 'toi', 'hoi', 've', 'cua', 'co', 'khong', 'bao', 'nhieu', 'hay', 'va', 'cac', 'nhung', 'tai', 'duoc', 'muon', 'can', 'biet', 'xin', 'vui', 'long', 'voi', 'mot', 'nay', 'do', 'di', 'den', 'so', 'cang',
+  'what', 'where', 'when', 'how', 'is', 'are', 'the', 'a', 'an', 'to', 'in', 'at', 'of', 'for', 'on', 'with', 'about', 'can', 'i', 'me', 'my', 'please', 'tell', 'need', 'want', 'do', 'does', 'there', 'any', 'port',
 ]);
 
 function extractSearchTokens(normalizedText) {
@@ -343,7 +343,16 @@ function tryLiveCurrencyCalculation(rawMessage, rates, lang) {
  * Build live CMS-driven answers using 100% of ALL content currently configured on the CRIP website
  */
 function matchLiveCmsIntent(rawMessage, normalizedQuery, config, lang) {
-  const hasAny = (terms) => terms.some((term) => normalizedQuery.includes(normalizeQuery(term)));
+  const paddedQuery = ` ${normalizedQuery} `;
+  const hasAny = (terms) =>
+    terms.some((term) => {
+      const norm = normalizeQuery(term);
+      if (!norm) return false;
+      if (/[\u4E00-\u9FFF\uAC00-\uD7AF]/.test(norm)) {
+        return normalizedQuery.includes(norm);
+      }
+      return paddedQuery.includes(` ${norm} `);
+    });
   const queryTokens = extractSearchTokens(normalizedQuery);
 
   const ship = config.ship || {};
@@ -386,15 +395,22 @@ function matchLiveCmsIntent(rawMessage, normalizedQuery, config, lang) {
     };
   }
 
-  // 1. Dedicated Live Weather Intent
+  // 1. Dedicated Live Weather Intent (strictly avoids Vietnamese "giờ" vs "gió" collision!)
+  const mentionsWindAccented = /(?:^|\s)gió(?:\s|[?!.,]|$)/i.test(String(rawMessage || ''));
+  const asksShipOrReturnTime = hasAny([
+    'all aboard', 'len tau', 've tau', 'quay lai tau', 'tro lai tau', 'roi cang', 'tau chay', 'tau',
+    'departure', 'boarding', 'back to ship', 'return to ship', 'ship', 'cruise',
+    '登船', '回船', '游轮', '邮轮', '승선', '배', '선박',
+  ]);
   const asksWeatherOnly =
-    hasAny([
-      'thoi tiet', 'nhiet do', 'do am', 'gio', 'co mua', 'nang khong', 'nong khong',
-      'weather', 'temperature', 'forecast', 'rain', 'humid', 'wind', 'hot',
-      '天气', '温度', '气温', '下雨', '湿度',
-      '날씨', '기온', '온도', '비', '습도',
-    ]) &&
-    !hasAny(['all aboard', 'len tau', 'roi cang', 'departure', 'boarding', '登船', '승선']);
+    (mentionsWindAccented ||
+      hasAny([
+        'thoi tiet', 'nhiet do', 'do am', 'gio manh', 'toc do gio', 'co mua', 'troi mua', 'nang khong', 'nong khong', 'troi nang',
+        'weather', 'temperature', 'forecast', 'rain', 'raining', 'humid', 'humidity', 'wind', 'hot', 'sunny',
+        '天气', '温度', '气温', '下雨', '湿度', '风速',
+        '날씨', '기온', '온도', '비', '습도', '바람',
+      ])) &&
+    !asksShipOrReturnTime;
 
   if (asksWeatherOnly) {
     const wSrc = liveW || ship.weather || {};
@@ -468,11 +484,12 @@ function matchLiveCmsIntent(rawMessage, normalizedQuery, config, lang) {
     return { text: replies[lang] || replies.en, source: 'cms' };
   }
 
-  // 5. All Aboard / Ship / Arrival / Departure / Overnight
+  // 5. All Aboard / Ship / Return-to-Ship Time / Arrival / Departure / Overnight
   if (
     hasAny([
-      'all aboard', 'len tau', 'roi cang', 'gio tau', 'cap cang', 'tau gi', 'tau nao', 'qua dem', 'lich tau', 'chuyen tau',
-      'boarding', 'depart', 'departure', 'arrival', 'ship', 'cruise', 'what time', 'overnight', 'schedule',
+      'all aboard', 'len tau', 've tau', 'quay lai tau', 'tro lai tau', 'may gio quay lai', 'may gio len tau', 'may gio ve tau', 'gio ve tau', 'gio len tau', 'tau chay', 'dong cua tau',
+      'roi cang', 'gio tau', 'cap cang', 'tau gi', 'tau nao', 'qua dem', 'lich tau', 'chuyen tau', 'tau',
+      'boarding', 'depart', 'departure', 'arrival', 'ship', 'cruise', 'what time', 'return to ship', 'back to ship', 'back on ship', 'be back', 'overnight', 'schedule',
       '登船', '回船', '游轮', '邮轮', '几点', '发船', '过夜', '靠港', '船期',
       '승선', '배', '선박', '마감', '출항', '입항', '몇 시', '1박', '야간', '크루즈',
     ])
@@ -527,7 +544,7 @@ function matchLiveCmsIntent(rawMessage, normalizedQuery, config, lang) {
   }
 
   // 6. Wi-Fi & Shuttle combo or separately
-  const asksWifi = hasAny(['wifi', 'wi fi', 'mat khau', 'password', 'internet', 'mang', 'pass', '密码', '无线', '网络', '와이파이', '비밀번호']);
+  const asksWifi = hasAny(['wifi', 'wi fi', 'mat khau', 'mat khau wifi', 'pass wifi', 'mang wifi', 'password', 'internet', '密码', '无线', '网络', '와이파이', '비밀번호']);
   const asksShuttle = hasAny(['shuttle', 'trung chuyen', 'xe bus', 'xe buyt', 'mien phi', 'cong 2', 'cong kiem soat', '穿梭', '班车', '免费巴士', '셔틀', '무료 버스']);
 
   if (asksWifi && asksShuttle) {
