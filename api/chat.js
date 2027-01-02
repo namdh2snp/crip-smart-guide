@@ -15,6 +15,13 @@ const LANG_NAMES = {
   kr: 'Korean (한국어)',
 };
 
+function cleanEnvVal(val = '') {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+}
+
 function pickText(field, lang = 'vi') {
   if (!field) return '';
   if (typeof field === 'string') return field;
@@ -25,13 +32,18 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
   const targetLangName = LANG_NAMES[lang] || LANG_NAMES.en;
   const chatbot = context.chatbot || {};
   const ship = context.ship || {};
+  const liveWeather = context.liveWeather || null;
   const wifi = context.wifi || {};
   const logistics = context.logistics || {};
   const taxiFares = Array.isArray(context.taxiFares) ? context.taxiFares : [];
   const mapPois = Array.isArray(context.mapPois) ? context.mapPois : [];
   const itineraries = Array.isArray(context.itineraries) ? context.itineraries : [];
+  const phraseCards = Array.isArray(context.phraseCards) ? context.phraseCards : [];
   const emergencyContacts = Array.isArray(context.emergencyContacts) ? context.emergencyContacts : [];
   const currencyRates = context.currencyRates || {};
+  const returnPortCard = context.returnPortCard || {};
+  const sosDestination = context.sosDestination || {};
+  const sosChat = context.sosChat || {};
   const knowledgeBase = Array.isArray(chatbot.knowledgeBase)
     ? chatbot.knowledgeBase.filter((item) => item && item.enabled !== false)
     : [];
@@ -49,15 +61,26 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
   );
 
   const poiLines = mapPois.map(
-    (p) => `- ${pickText(p.name, lang)}: ${pickText(p.description, lang)}`
+    (p) => `- [${p.category || 'facility'}] ${pickText(p.name, lang)}: ${pickText(p.description, lang)}`
   );
 
   const itineraryLines = itineraries.map((it) => {
     const stops = (it.stops || [])
-      .map((s) => `${pickText(s.name, lang)} (${s.time})`)
-      .join(', ');
-    return `- [${it.duration}] ${pickText(it.title, lang)} | Stops: ${stops} | Safe return: ${pickText(it.safeReturnNotice, lang)}`;
+      .map((s) => {
+        const name = pickText(s.name, lang);
+        const addr = pickText(s.address, lang);
+        const summary = pickText(s.summary, lang) || pickText(s.desc, lang);
+        const dist = s.distanceFromPort ? `, ${s.distanceFromPort} from port` : '';
+        return `    * ${name} (${s.time || ''}${dist})${addr ? ` | Address: ${addr}` : ''}${summary ? ` | Info: ${summary}` : ''}`;
+      })
+      .join('\n');
+    return `- [${it.duration}] ${pickText(it.title, lang)} | Safe return: ${pickText(it.safeReturnNotice, lang)}\n${stops}`;
   });
+
+  const phraseLines = phraseCards.map(
+    (p) =>
+      `- "${p.vietnamese}" (Pronunciation: ${p.phonetic || ''}) = ${pickText(p.meaning, lang) || p.vietnamese}`
+  );
 
   const sosLines = emergencyContacts.map(
     (c) => `- ${pickText(c.role, lang)}: ${c.phone}`
@@ -84,20 +107,43 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
     return `- Ship ${idx + 1}: ${s.name || 'N/A'}${overnightTag} | Arrival: ${arrStr} | All Aboard Cutoff: ${allStr} | Departure: ${depStr}${note}`;
   });
 
+  const weatherSrc = liveWeather || ship.weather || {};
+  const weatherDetail = [
+    weatherSrc.temp || '',
+    pickText(weatherSrc.condition, lang),
+    liveWeather?.humidity != null ? `Humidity ${liveWeather.humidity}%` : '',
+    liveWeather?.windKmh != null ? `Wind ${liveWeather.windKmh} km/h` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  const returnCardInfo = returnPortCard.address
+    ? `Return-to-Port Driver Card: "${returnPortCard.title || ''}" | Address: ${returnPortCard.address} | Driver Notice: ${returnPortCard.driverNotice || ''} | Port Phone: ${returnPortCard.contactPhone || ''} | Security Phone: ${returnPortCard.securityPhone || ''}`
+    : '';
+
+  const sosDestInfo = sosDestination.enabled !== false && sosDestination.address
+    ? `Official Inbound Port Route & SOS Assembly Point: ${pickText(sosDestination.name, lang)} | Address: ${pickText(sosDestination.address, lang)} | Official Route Instructions: ${pickText(sosDestination.instructions, lang)} | Map URL: ${sosDestination.mapUrl || ''}`
+    : '';
+
+  const liveStaffChatInfo = sosChat.enabled !== false
+    ? `Direct 24/7 Live Chat with Port Staff: Available directly inside this app (passengers can tap the "Chat Live with Port Staff" button in this chat box or open the Safety & SOS tab). Duty Officer: ${pickText(sosChat.dutyOfficerName, lang)}${sosChat.whatsappNumber ? ` | WhatsApp: +${sosChat.whatsappNumber}` : ''}${sosChat.zaloNumber ? ` | Zalo: ${sosChat.zaloNumber}` : ''}`
+    : '';
+
   return [
     customRule,
     '',
-    `CRITICAL LANGUAGE RULE: You MUST reply strictly in ${targetLangName}. Do not mix Vietnamese into English, Chinese, or Korean replies unless explicitly quoting a Vietnamese place name or phrase for taxi drivers.`,
+    `CRITICAL LANGUAGE RULE: You MUST reply strictly in ${targetLangName}. Do not mix Vietnamese into English, Chinese, or Korean replies unless explicitly quoting a Vietnamese place name, street address, or phrase card for taxi drivers.`,
     '',
     'ANSWER PRIORITY RULES:',
-    '1. HIGHEST PRIORITY: If the passenger question matches any entry in the ADMIN-TRAINED KNOWLEDGE BASE or LIVE PORT CMS DATA below, answer strictly based on that official port information.',
-    '2. OPEN / EXTERNAL QUESTIONS: For general travel, weather, local restaurants, beaches, attractions, culture, shopping, or real-time information in Cam Ranh / Nha Trang / Vietnam not covered below, use Google Search / web knowledge to provide helpful, accurate, up-to-date answers.',
-    '3. SAFETY REMINDER: Whenever recommending off-port travel or sightseeing, briefly remind passengers to return before the ship All Aboard cutoff time.',
-    '4. FORMATTING: Keep replies concise (3–6 short sentences or bullet points) so they read cleanly on a mobile phone.',
+    '1. HIGHEST PRIORITY: Always answer using the LIVE PORT CMS DATA and ADMIN-TRAINED KNOWLEDGE BASE below first — it contains the exact real-time information shown across all tabs of the CRIP Smart Guide app.',
+    '2. OPEN / EXTERNAL QUESTIONS: For general travel, local restaurants, attractions, or real-time info not covered below, use Google Search / web knowledge to provide helpful, accurate answers.',
+    '3. LIVE HUMAN HANDOFF: If the passenger needs urgent help, lost items, taxi dispute, medical assistance, or asks to speak to port staff, briefly provide the hotline AND invite them to tap the "Chat Live with Port Staff" button right below.',
+    '4. SAFETY REMINDER: Whenever recommending off-port travel or sightseeing, briefly remind passengers to return before the ship All Aboard cutoff time.',
+    '5. FORMATTING: Keep replies concise (3–6 short sentences or bullet points) so they read cleanly on a mobile phone.',
     '',
-    '=== LIVE PORT CMS DATA (OFFICIAL) ===',
+    '=== LIVE CRIP APP WEBSITE DATA (OFFICIAL) ===',
     shipLines.length ? `Active Ships in Port (${shipLines.length}):\n${shipLines.join('\n')}` : `Ship Name: ${ship.name || 'N/A'}`,
-    `Port Weather: ${ship.weather?.temp || ''} - ${pickText(ship.weather?.condition, lang)}`,
+    weatherDetail ? `Live Port Weather (Cam Ranh International Port): ${weatherDetail}` : '',
     context.emergencyAlert?.enabled
       ? `ACTIVE PORT ALERT: ${pickText(context.emergencyAlert.message, lang)}`
       : '',
@@ -105,10 +151,14 @@ function buildSystemInstruction(context = {}, lang = 'vi') {
     `Free Shuttle Bus: Every ${logistics.shuttleBus?.intervalMinutes || 15} mins (${logistics.shuttleBus?.operatingHours || ''}) | Route: ${pickText(logistics.shuttleBus?.route, lang)}`,
     `Tour Bus Area: ${pickText(logistics.tourBusArea?.title, lang)} — ${pickText(logistics.tourBusArea?.description, lang)}`,
     `Currency Rates (1 unit to VND): USD=${currencyRates.USD || ''}, CNY=${currencyRates.CNY || ''}, KRW=${currencyRates.KRW || ''}`,
+    returnCardInfo,
+    sosDestInfo,
+    liveStaffChatInfo,
     '',
     taxiLines.length ? `Official Listed Taxis:\n${taxiLines.join('\n')}` : '',
-    poiLines.length ? `Terminal Facilities (POIs):\n${poiLines.join('\n')}` : '',
-    itineraryLines.length ? `Recommended Itineraries:\n${itineraryLines.join('\n')}` : '',
+    poiLines.length ? `Terminal Facilities (Map POIs):\n${poiLines.join('\n')}` : '',
+    itineraryLines.length ? `Recommended Itineraries & Destination Details:\n${itineraryLines.join('\n')}` : '',
+    phraseLines.length ? `Vietnamese Communication Phrase Cards:\n${phraseLines.join('\n')}` : '',
     sosLines.length ? `24/7 Emergency Hotlines (Vietnam National: 113 Police, 114 Fire, 115 Medical):\n${sosLines.join('\n')}` : '',
     '',
     kbLines.length
@@ -180,7 +230,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = cleanEnvVal(process.env.GEMINI_API_KEY);
   if (!apiKey) {
     return res.status(200).json({
       ok: false,
@@ -201,7 +251,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Message is required' });
     }
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = cleanEnvVal(process.env.GEMINI_MODEL) || 'gemini-2.5-flash';
     const systemInstruction = buildSystemInstruction(context, lang);
 
     const contents = [

@@ -15,15 +15,44 @@ import {
   ExternalLink,
   Loader2,
   MessageCircle,
+  Headset,
+  ArrowRight,
 } from 'lucide-react';
 
+const STAFF_CHAT_UI = {
+  btnTitle: {
+    vi: 'Liên hệ trực tiếp với Nhân viên Cảng',
+    en: 'Chat Live with Port Staff',
+    zh: '直接联系港口工作人员（在线客服）',
+    kr: '항구 직원과 실시간 채팅',
+  },
+  btnSubtitle: {
+    vi: 'Chat online 24/7 • Tự động dịch 4 ngôn ngữ & gửi GPS',
+    en: '24/7 Online Desk • Auto-translation & GPS sharing',
+    zh: '24小时在线值班 • 自动翻译并支持发送GPS定位',
+    kr: '24시간 온라인 당직 • 자동 번역 및 GPS 위치 공유',
+  },
+  openNow: {
+    vi: 'Mở Chat Online',
+    en: 'Open Live Chat',
+    zh: '进入在线聊天',
+    kr: '실시간 채팅 열기',
+  },
+  liveTag: {
+    vi: 'TRỰC TUYẾN 24/7',
+    en: 'LIVE 24/7',
+    zh: '24小时在线',
+    kr: '24시간 실시간',
+  },
+};
+
 /**
- * Safely render simple inline markdown (**bold** and `code`) + line breaks as React nodes.
+ * Safely render simple inline markdown (**bold**, _italic_, *italic*, and `code`) + line breaks as React nodes.
  */
 function renderFormattedText(text = '') {
   const lines = String(text).split('\n');
   return lines.map((line, lineIdx) => {
-    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`|_[^_]+_|\*[^*\n]+\*)/g);
     return (
       <span key={lineIdx} className="block leading-relaxed">
         {parts.map((part, partIdx) => {
@@ -44,6 +73,16 @@ function renderFormattedText(text = '') {
               </code>
             );
           }
+          if (
+            (part.startsWith('_') && part.endsWith('_') && part.length > 2) ||
+            (part.startsWith('*') && part.endsWith('*') && part.length > 2)
+          ) {
+            return (
+              <em key={partIdx} className="italic text-slate-600">
+                {part.slice(1, -1)}
+              </em>
+            );
+          }
           return <React.Fragment key={partIdx}>{part}</React.Fragment>;
         })}
       </span>
@@ -51,11 +90,14 @@ function renderFormattedText(text = '') {
   });
 }
 
-export default function PortAiChatbot() {
+export default function PortAiChatbot({ onOpenStaffChat } = {}) {
   const { config, t } = useConfig();
   const { currentLang } = useLanguage();
 
   const chatbotConfig = config.chatbot || {};
+  const liveStaffChatEnabled = config.sosChat?.enabled !== false && typeof onOpenStaffChat === 'function';
+  const pickUi = (obj) => obj?.[currentLang] || obj?.en || obj?.vi || '';
+
   const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([]);
@@ -148,6 +190,7 @@ export default function PortAiChatbot() {
           text: reply.text || t('chatbotNoMatch', currentLang),
           source: reply.source || 'cms',
           citations: reply.citations || [],
+          suggestStaffChat: Boolean(reply.suggestStaffChat),
         },
       ]);
     } finally {
@@ -262,6 +305,21 @@ export default function PortAiChatbot() {
                 <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-md px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 shadow-sm max-w-[88%] space-y-2">
                   <div className="space-y-1">{renderFormattedText(msg.text)}</div>
 
+                  {/* Direct Live Staff Chat Handoff CTA when AI suggests human help */}
+                  {msg.suggestStaffChat && liveStaffChatEnabled && (
+                    <button
+                      type="button"
+                      onClick={onOpenStaffChat}
+                      className="w-full bg-teal hover:bg-teal-dark active:scale-[0.99] text-white font-black text-xs px-3 py-2 rounded-xl shadow-sm flex items-center justify-between gap-2 transition-all"
+                    >
+                      <span className="flex items-center space-x-1.5 min-w-0">
+                        <Headset className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{pickUi(STAFF_CHAT_UI.btnTitle)}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
+
                   {/* Source Badge */}
                   <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
                     <span
@@ -374,6 +432,39 @@ export default function PortAiChatbot() {
             <span className="text-xs hidden sm:inline">{t('chatbotSend', currentLang)}</span>
           </button>
         </form>
+
+        {/* Direct 1-Tap Button: Contact Port Staff (Switches to Configured Online Live Chat) */}
+        {liveStaffChatEnabled && (
+          <button
+            type="button"
+            onClick={onOpenStaffChat}
+            className="w-full bg-gradient-to-r from-teal/10 via-emerald-50 to-teal/10 hover:from-teal hover:to-teal-dark text-navy hover:text-white border-2 border-teal/40 hover:border-teal rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-all active:scale-[0.99] group shadow-xs"
+          >
+            <div className="flex items-center space-x-2.5 min-w-0 text-left">
+              <div className="w-9 h-9 rounded-xl bg-teal text-white group-hover:bg-white group-hover:text-teal flex items-center justify-center shrink-0 relative shadow-sm transition-colors">
+                <Headset className="w-4 h-4" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-white absolute -top-0.5 -right-0.5 animate-pulse" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5 flex-wrap">
+                  <span className="text-xs font-black tracking-tight truncate">
+                    {pickUi(STAFF_CHAT_UI.btnTitle)}
+                  </span>
+                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 group-hover:bg-white/20 group-hover:text-white shrink-0">
+                    {pickUi(STAFF_CHAT_UI.liveTag)}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-600 group-hover:text-teal-light font-semibold truncate">
+                  {pickUi(STAFF_CHAT_UI.btnSubtitle)}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center space-x-1 text-[11px] font-black text-teal-dark group-hover:text-white shrink-0">
+              <span className="hidden sm:inline">{pickUi(STAFF_CHAT_UI.openNow)}</span>
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

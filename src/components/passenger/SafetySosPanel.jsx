@@ -507,7 +507,9 @@ export default function SafetySosPanel({ onOpenEmergency }) {
       </div>
 
       {/* 1A. KÊNH CHAT TRỰC TIẾP VỚI TRỰC BAN CẢNG (REALTIME + DISCORD + WHATSAPP/ZALO) */}
-      <SosLiveChat />
+      <div id="crip-sos-live-chat" className="scroll-mt-32">
+        <SosLiveChat />
+      </div>
 
       {/* 1B. ADMIN-CONFIGURED SOS GUIDED MAP DESTINATION (OFFICIAL INBOUND ROUTE) */}
       {config.sosDestination?.enabled !== false && (

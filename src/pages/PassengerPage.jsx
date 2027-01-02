@@ -86,6 +86,22 @@ export default function PassengerPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenStaffChat = () => {
+    setActiveTab('safety');
+    setTimeout(() => {
+      const target = document.getElementById('crip-sos-live-chat');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const inputEl = target.querySelector('input[type="text"], textarea');
+        if (inputEl && typeof inputEl.focus === 'function') {
+          setTimeout(() => inputEl.focus({ preventScroll: true }), 450);
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 120);
+  };
+
   return (
     <div className="min-h-screen bg-surface pb-24">
       {/* Fixed Sticky Header */}
@@ -110,7 +126,7 @@ export default function PassengerPage() {
             <>
               <ShipStatusCard hideAlert />
               <WifiBanner />
-              <PortAiChatbot />
+              <PortAiChatbot onOpenStaffChat={handleOpenStaffChat} />
             </>
           )}
           {activeTab === 'logistics' && <LogisticsFlow />}
